@@ -31,7 +31,7 @@ A new strategy name must not be used to get a later lock: that is choosing the l
 
 ## Rules fixed in advance
 
-- Features: article count, relevance-weighted sentiment and highest relevance over the 24 hours before the candle closed, from articles first seen and scored before it. A candle without news collection has no features.
-- Minimum data: 1h: 6000 rows, 1d: 1100 rows, over at least 180 days. Otherwise inconclusive.
+- Features: article count, relevance-weighted sentiment and highest relevance over the 24 hours before the candle closed, from articles first seen and scored before it. A candle has features only if collection was already running, never paused for more than 6 hours in those 24, and at least 80% of the articles that were due had been scored; otherwise it has none.
+- Minimum data: 1h: 6000 rows, 1d: 1100 rows, on at least 180 distinct days, with at least 3 test folds that can be scored. Otherwise inconclusive.
 - News helps a case only if, on the same rows and folds, the Brier score with news beats both the price-only model and the base rate, and is better in two of every three folds (at least 3). GO needs both instruments on one timeframe.
 - The model, labels, folds and parameters are Phase 10's, unchanged. The locked out-of-sample period is not opened.

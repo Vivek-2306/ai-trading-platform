@@ -29,6 +29,20 @@ x-api: &api
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
     TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+    FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
+    # News. NEWS_RSS_FEEDS set to nothing turns RSS off.
+    NEWS_RSS_FEEDS: ${NEWS_RSS_FEEDS-https://www.coindesk.com/arc/outboundfeeds/rss/,https://cointelegraph.com/rss,https://decrypt.co/feed}
+    NEWS_FETCH_INTERVAL_MINUTES: ${NEWS_FETCH_INTERVAL_MINUTES:-15}
+    # AI spend cap and models. Every limit must be passed through here, or setting it in
+    # prod.env has no effect.
+    AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-5}
+    AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-0.50}
+    AI_MAX_EXPLANATIONS_PER_DAY: ${AI_MAX_EXPLANATIONS_PER_DAY:-5}
+    AI_MAX_NEWS_SCORED_PER_DAY: ${AI_MAX_NEWS_SCORED_PER_DAY:-300}
+    AI_MAX_EMBEDDING_BATCHES_PER_DAY: ${AI_MAX_EMBEDDING_BATCHES_PER_DAY:-100}
+    AI_MODEL_BULK: ${AI_MODEL_BULK:-claude-haiku-5-5}
+    AI_MODEL_REASONING: ${AI_MODEL_REASONING:-claude-opus-5-5}
+    AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-voyage-4-lite}
     CANDLE_1M_RETENTION_DAYS: ${CANDLE_1M_RETENTION_DAYS:-90}
   depends_on:
     db: { condition: service_healthy }

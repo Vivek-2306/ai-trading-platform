@@ -1,5 +1,6 @@
 """Fetch every source and store new articles. One broken source never stops the others."""
 
+import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -13,6 +14,8 @@ from app.data.models import NewsItem
 from app.news.sources import USER_AGENT, Article, NewsSource
 
 logger = get_logger(__name__)
+
+SOURCE_DEADLINE_SECONDS = 60
 
 
 @dataclass(slots=True)
@@ -67,11 +70,13 @@ async def ingest(
 ) -> IngestResult:
     result = IngestResult()
     own = client is None
-    http = client or httpx.AsyncClient(follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    http = client or httpx.AsyncClient(headers={"User-Agent": USER_AGENT})
     try:
         for source in sources:
             try:
-                articles = await source.fetch(http)
+                # An overall deadline: the per-read timeout alone lets a server drip bytes.
+                async with asyncio.timeout(SOURCE_DEADLINE_SECONDS):
+                    articles = await source.fetch(http)
                 async with sessions() as session:
                     # Stamped after the fetch: the article was not available to us earlier.
                     new = await store_articles(session, articles, datetime.now(UTC))

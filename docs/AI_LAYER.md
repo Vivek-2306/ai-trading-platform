@@ -25,6 +25,19 @@ amount does not fit, nothing is sent. Afterwards the reservation is replaced by 
 - Prices are fixed in `app/ai/pricing.py` (checked 2026-11-28). A model without a price is refused. Update the
   table when prices or models change, and set a spend limit in the Anthropic Console as a second line of defence.
 - The SDK's automatic retries are off, so one reservation never pays for two requests.
+- A reply that was paid for but is unusable (cut off, not valid, refused, or from a model with no price) is
+  recorded as rejected and not asked for again. A scoring call that failed without a reply is retried by a later
+  run. An explanation call that may have been billed (for example a timeout) is not retried for that signal.
+- Production reads these settings only if `infra/docker-compose.prod.yml` passes them through (a test checks).
+
+### Limits of the cap
+
+- The reservation allows for one fallback attempt. If the API ever chained two, one call could cost more than
+  was reserved; the real cost is still recorded and counts against later calls.
+- Prices assume standard (global) inference. A workspace set to US-only inference is billed about 10% more.
+- All purposes share one budget. An Opus explanation reserves about $0.23, so with the $0.50 default daily
+  budget explanations stop once about $0.27 has been spent that day (the real cost is usually far lower).
+- A failed or malformed embedding batch is tried again, within the daily batch limit (cost is tiny).
 - Opus requests opt into the API's server-side refusal fallback, which can re-run a declined request on another
   model. Both attempts are counted.
 

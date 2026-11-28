@@ -13,7 +13,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.ai.client import AIClient, AIError, AIRefusedError
+from app.ai.client import AIBadReplyError, AIClient, AIError
 from app.ai.ledger import BudgetExceededError
 from app.ai.transport import AIRequest
 from app.core.logging import get_logger
@@ -147,7 +147,7 @@ async def score_items(
         except BudgetExceededError as error:
             result.stopped = error.limit
             break
-        except (AIRefusedError, ValidationError):
+        except (AIBadReplyError, ValidationError):
             pass  # rejected below
         except AIError as error:
             # Possibly temporary: leave the article unscored so a later run can try again.

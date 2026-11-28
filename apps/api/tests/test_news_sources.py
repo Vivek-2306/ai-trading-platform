@@ -1,6 +1,9 @@
 """News sources and ingestion rows. HTTP is faked: no test touches the network."""
 
+import gzip
+import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -31,7 +34,7 @@ FEED = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
 
 
 def _client(handler: httpx.MockTransport | None = None, content: bytes = b"") -> httpx.AsyncClient:
-    transport = handler or httpx.MockTransport(lambda _: httpx.Response(200, content=content))
+    transport = handler or _streaming({}, content)
     return httpx.AsyncClient(transport=transport)
 
 
@@ -71,19 +74,17 @@ async def test_finnhub_sends_the_key_in_a_header_and_never_in_errors() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(
-            200,
-            json=[
-                {
-                    "url": "https://x.com/1",
-                    "headline": "H",
-                    "summary": "S",
-                    "datetime": 1_700_000_000,
-                },
-                {"url": "https://x.com/2", "headline": "No date", "datetime": "soon"},
-                "junk",
-            ],
-        )
+        rows = [
+            {
+                "url": "https://x.com/1",
+                "headline": "H",
+                "summary": "S",
+                "datetime": 1_700_000_000,
+            },
+            {"url": "https://x.com/2", "headline": "No date", "datetime": "soon"},
+            "junk",
+        ]
+        return httpx.Response(200, stream=httpx.ByteStream(json.dumps(rows).encode()))
 
     async with _client(httpx.MockTransport(handler)) as client:
         articles = await FinnhubSource("sekret").fetch(client)
@@ -178,3 +179,94 @@ def test_finnhub_is_only_used_with_a_key_and_feeds_come_from_settings() -> None:
 
 def test_beat_schedules_the_news_fetch() -> None:
     assert celery_app.conf.beat_schedule["fetch-news"]["task"] == "app.worker.tasks.fetch_news"
+
+
+async def test_a_body_naming_a_local_file_is_not_opened(tmp_path: Path) -> None:
+    secret = tmp_path / "local.xml"
+    secret.write_bytes(FEED)
+
+    async with _client(content=str(secret).encode()) as client:
+        with pytest.raises(NewsSourceError, match="not a readable feed"):
+            await RssSource("https://example.com/feed").fetch(client)
+
+
+def _streaming(headers: dict[str, str], body: bytes) -> httpx.MockTransport:
+    return httpx.MockTransport(
+        lambda _: httpx.Response(200, headers=headers, stream=httpx.ByteStream(body))
+    )
+
+
+async def test_gzip_is_unpacked_with_a_bound(monkeypatch: pytest.MonkeyPatch) -> None:
+    headers = {"content-encoding": "gzip"}
+    async with _client(_streaming(headers, gzip.compress(FEED))) as client:
+        assert len(await RssSource("https://example.com/feed").fetch(client)) == 1
+
+    monkeypatch.setattr(src, "MAX_RESPONSE_BYTES", 10_000)
+    bomb = gzip.compress(b"0" * 20_000_000)
+    for headers_, body, message in (
+        (headers, bomb, "too large"),
+        ({"content-encoding": "gzip, gzip"}, gzip.compress(bomb), "unsupported"),
+        (headers, b"not gzip at all", "broken"),
+    ):
+        async with _client(_streaming(headers_, body)) as client:
+            with pytest.raises(NewsSourceError, match=message):
+                await RssSource("https://example.com/feed").fetch(client)
+
+
+def _redirecting(location: str, seen: list[httpx.Request]) -> httpx.MockTransport:
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if len(seen) == 1:
+            return httpx.Response(302, headers={"location": location})
+        return httpx.Response(200, stream=httpx.ByteStream(FEED))
+
+    return httpx.MockTransport(handler)
+
+
+@pytest.mark.parametrize(
+    "location", ["/moved", "https://www.example.com/moved", "https://feeds.public.test/x"]
+)
+async def test_safe_redirects_are_followed(location: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(src, "_is_public_host", lambda host: host == "feeds.public.test")
+    seen: list[httpx.Request] = []
+
+    async with _client(_redirecting(location, seen)) as client:
+        assert len(await RssSource("https://example.com/feed").fetch(client)) == 1
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "http://example.com/plain",
+        "https://169.254.169.254/latest",
+        "https://10.0.0.5/",
+        "file:///x",
+    ],
+)
+async def test_unsafe_redirects_are_refused(location: str) -> None:
+    seen: list[httpx.Request] = []
+
+    async with _client(_redirecting(location, seen)) as client:
+        with pytest.raises(NewsSourceError, match="redirect"):
+            await RssSource("https://example.com/feed").fetch(client)
+
+    assert len(seen) == 1
+
+
+async def test_finnhub_never_follows_a_redirect_with_its_key() -> None:
+    seen: list[httpx.Request] = []
+
+    async with _client(_redirecting("https://finnhub.io/elsewhere", seen)) as client:
+        with pytest.raises(NewsSourceError):
+            await FinnhubSource("sekret").fetch(client)
+
+    assert len(seen) == 1
+
+
+def test_one_bad_entry_does_not_take_the_feed_with_it() -> None:
+    bad = ["http://[abc", "https://x.com/\x00", "https://x.com/\ud800", "https://x.com/a\nb"]
+
+    for url in bad:
+        assert src._article("s", url, "t", "", None) is None
+    assert src._date(None) is None
+    assert src._date((999_999, 1, 1, 0, 0, 0, 0, 0, 0)) is None  # type: ignore[arg-type]

@@ -3,13 +3,15 @@
 import asyncio
 from datetime import timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.ai.client import AIClient
-from app.ai.explain import explain_pending
+from app.ai.explain import explain_pending, pending_signals
+from app.ai.transport import RawReply, TransportError
 from app.api.signals import _explanations, _out
 from app.data.models import AssetClass, Instrument, Signal, SignalExplanation
 from tests.ai_fakes import LIMITS, FakeTransport, MemoryLedger, reply
@@ -93,6 +95,65 @@ def test_one_explanation_per_buy_and_the_signal_never_changes(postgres_url: str)
                 signal, instrument, now=now, kill_switch_on=True, explanation=notes[signal.id]
             )
             assert hidden.explanation is None
+        finally:
+            await engine.dispose()
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(
+    ("failure", "stored"),
+    [
+        (reply('{"summ', stop="max_tokens"), True),
+        (TransportError("APITimeoutError", maybe_billed=True), True),
+        (TransportError("RateLimitError", maybe_billed=False), False),
+    ],
+)
+def test_a_failed_signal_does_not_block_the_next_or_get_paid_for_twice(
+    postgres_url: str, failure: RawReply | TransportError, stored: bool
+) -> None:
+    _migrate(postgres_url)
+    candle = T0 + timedelta(days=400)
+    now = candle + timedelta(hours=1, minutes=30)
+
+    async def go() -> None:
+        engine = create_async_engine(postgres_url)
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        version = f"fail-{uuid4().hex[:10]}"
+        try:
+            async with sessions() as session:
+                instrument = Instrument(
+                    venue=version, symbol="ETH/USDT", asset_class=AssetClass.CRYPTO.value
+                )
+                session.add(instrument)
+                await session.flush()
+                for at in (candle, candle - timedelta(hours=1)):
+                    session.add(
+                        Signal(
+                            instrument_id=instrument.id,
+                            timeframe="1h",
+                            candle_ts=at,
+                            action="BUY",
+                            confidence=Decimal("0.7"),
+                            reasons=[],
+                            inputs={},
+                            rule_version=version,
+                            risk=_risk("BUY"),
+                        )
+                    )
+                await session.commit()
+            transport = FakeTransport(failure, reply(ANSWER, model="claude-opus-5-5"))
+            client = AIClient(MemoryLedger(), transport, LIMITS, clock=lambda: now)
+
+            result = await explain_pending(sessions, client, "claude-opus-5-5", lambda: now)
+            async with sessions() as session:
+                left = [
+                    s for s, _ in await pending_signals(session, now) if s.rule_version == version
+                ]
+
+            assert result.explained == 1  # the older signal still got its explanation
+            assert len(transport.requests) == 2
+            assert len(left) == (0 if stored else 1)
         finally:
             await engine.dispose()
 

@@ -13,7 +13,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.ai.client import AIClient, AIError, AIRefusedError
+from app.ai.client import AIBadReplyError, AIClient, AIError
 from app.ai.ledger import BudgetExceededError
 from app.ai.transport import AIRequest
 from app.core.logging import get_logger
@@ -28,6 +28,7 @@ PROMPT_VERSION = "explain-v1"
 NEWS_WINDOW = timedelta(hours=24)
 MAX_NEWS = 8
 MAX_TOKENS = 4000  # includes the model's thinking
+MAX_ERRORS = 2  # per run
 PLAN_FIELDS = ("entry", "stop", "target", "risk_reward")
 
 SYSTEM = """You explain a trading signal to the owner of a personal research tool.
@@ -184,6 +185,7 @@ async def explain_pending(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> ExplainResult:
     result = ExplainResult()
+    failures = 0
     async with sessions() as session:
         pending = await pending_signals(session, clock())
     for signal, instrument in pending:
@@ -201,13 +203,21 @@ async def explain_pending(
         except BudgetExceededError as error:
             result.stopped = error.limit
             break
-        except (AIRefusedError, ValidationError):
+        except (AIBadReplyError, ValidationError):
             pass  # rejected below
         except AIError as error:
-            # Possibly temporary: the next run tries again, within the daily limit.
             logger.warning("explanation_error", signal_id=signal.id, error=str(error))
-            result.stopped = "error"
-            break
+            failures += 1
+            if error.maybe_billed:
+                # An explanation is the expensive call: never risk paying twice for one.
+                await _store(sessions, signal.id, model, None, news, clock())
+                result.rejected += 1
+            # Otherwise a later run tries again. Either way the next signal gets its turn,
+            # unless the API looks to be down.
+            if failures >= MAX_ERRORS:
+                result.stopped = "errors"
+                break
+            continue
         await _store(sessions, signal.id, answered_by, answer, news, clock())
         if answer:
             result.explained += 1

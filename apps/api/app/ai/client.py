@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.ledger import DbLedger, Ledger, Limits
-from app.ai.pricing import MAX_INPUT_TOKENS, cost, worst_case_cost
+from app.ai.pricing import MAX_INPUT_TOKENS, UnknownModelError, cost, worst_case_cost
 from app.ai.transport import AIRequest, AnthropicTransport, Transport, TransportError
 from app.core.config import Settings
 from app.core.logging import get_logger
@@ -24,8 +24,20 @@ _OVERHEAD_TOKENS = 1000
 class AIError(Exception):
     """The call gave no usable answer."""
 
+    def __init__(self, message: str, *, maybe_billed: bool = False) -> None:
+        super().__init__(message)
+        self.maybe_billed = maybe_billed
 
-class AIRefusedError(AIError):
+
+class AIBadReplyError(AIError):
+    """The model answered (and was paid) but the answer is unusable. Asking the same thing
+    again would most likely pay for the same result, so callers must not retry it."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, maybe_billed=True)
+
+
+class AIRefusedError(AIBadReplyError):
     """The model declined."""
 
 
@@ -82,10 +94,16 @@ class AIClient:
             status, charged = ("unknown", worst) if error.maybe_billed else ("failed", Decimal(0))
             await self._ledger.settle(call_id, status, charged, [], error.kind)
             logger.warning("ai_call_failed", purpose=request.purpose, error=error.kind)
-            raise AIError(error.kind) from None
+            raise AIError(error.kind, maybe_billed=error.maybe_billed) from None
         # Anything else propagates and leaves the reservation in place, counted in full.
 
-        charged = sum((cost(u) for u in reply.usage), Decimal(0))
+        try:
+            charged = sum((cost(u) for u in reply.usage), Decimal(0))
+        except UnknownModelError:
+            # A fallback answered with a model we have no price for: keep the worst case.
+            await self._ledger.settle(call_id, "unknown", worst, reply.usage, "unpriced model")
+            logger.error("ai_unpriced_model", models=[u.model for u in reply.usage])
+            raise AIBadReplyError("reply from a model without a price") from None
         status = "refused" if reply.stop_reason == "refusal" else "ok"
         error_code = None if reply.stop_reason == "end_turn" else reply.stop_reason
         await self._ledger.settle(call_id, status, charged, reply.usage, error_code)
@@ -101,13 +119,13 @@ class AIClient:
         if status == "refused":
             raise AIRefusedError("the model declined")
         if reply.stop_reason != "end_turn":
-            raise AIError(f"incomplete reply: {reply.stop_reason}")
+            raise AIBadReplyError(f"incomplete reply: {reply.stop_reason}")
         try:
             data = json.loads(reply.text)
         except ValueError:
-            raise AIError("reply is not JSON") from None
+            raise AIBadReplyError("reply is not JSON") from None
         if not isinstance(data, dict):
-            raise AIError("reply is not a JSON object")
+            raise AIBadReplyError("reply is not a JSON object")
         return AIResult(data, reply.usage[-1].model, charged)
 
 

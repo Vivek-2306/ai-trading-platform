@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from app.ai.client import AIClient
 from app.ai.ledger import Limits
 from app.ai.pricing import worst_case_cost
-from app.ai.transport import TransportError
+from app.ai.transport import RawReply, TransportError
 from app.core.config import Settings
 from app.data.models import NewsItem
 from app.news import scoring
@@ -122,3 +122,13 @@ def test_the_task_does_nothing_without_a_key(monkeypatch: pytest.MonkeyPatch) ->
 
     assert score_news.apply().get() == 0
     assert celery_app.conf.beat_schedule["score-news"]["task"] == "app.worker.tasks.score_news"
+
+
+@pytest.mark.parametrize("answer", [reply('{"sen', stop="max_tokens"), reply("not json")])
+async def test_a_billed_but_unusable_reply_is_rejected_not_retried(
+    monkeypatch: pytest.MonkeyPatch, answer: RawReply
+) -> None:
+    result, stored = await _run(monkeypatch, FakeTransport(answer), 5)
+
+    assert (result.rejected, result.errors, result.stopped) == (5, 0, None)
+    assert [news_id for news_id, _ in stored] == [0, 1, 2, 3, 4]

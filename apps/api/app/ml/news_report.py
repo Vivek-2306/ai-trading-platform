@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.analysis.indicators import CandleSeries
@@ -19,12 +19,13 @@ from app.ml.dataset import build_dataset
 from app.ml.news_features import (
     MIN_COVERED_DAYS,
     MIN_FOLDS,
+    MIN_SCORED_SHARE,
     Article,
+    Collected,
     Comparison,
-    compare_with_news,
     covered_rows,
+    judge,
     news_features,
-    shortfall,
 )
 from app.ml.protocol import FOLD_ARGS, STRATEGY_NAME, SYMBOLS, TIMEFRAMES
 from app.news.scoring import PROMPT_VERSION
@@ -52,7 +53,7 @@ class Collection:
 def overall(cases: list[Case]) -> str:
     """ "INCONCLUSIVE" if any case lacks data; "GO" only if news helps on both instruments of
     some timeframe; otherwise "NO-GO"."""
-    if not cases or any(c.comparison is None for c in cases):
+    if not cases or any(c.comparison is None or c.comparison.folds < MIN_FOLDS for c in cases):
         return "INCONCLUSIVE"
     for timeframe in {c.timeframe for c in cases}:
         group = [c for c in cases if c.timeframe == timeframe]
@@ -131,8 +132,8 @@ def render(cases: list[Case], collection: Collection) -> str:
         "",
         "## Rules fixed in advance",
         "",
-        "- Features: article count, relevance-weighted sentiment and highest relevance over the 24 hours before the candle closed, from articles first seen and scored before it. A candle without news collection has no features.",
-        f"- Minimum data: {needed}, over at least {MIN_COVERED_DAYS} days. Otherwise inconclusive.",
+        f"- Features: article count, relevance-weighted sentiment and highest relevance over the 24 hours before the candle closed, from articles first seen and scored before it. A candle has features only if collection was already running, never paused for more than 6 hours in those 24, and at least {MIN_SCORED_SHARE:.0%} of the articles that were due had been scored; otherwise it has none.",
+        f"- Minimum data: {needed}, on at least {MIN_COVERED_DAYS} distinct days, with at least {MIN_FOLDS} test folds that can be scored. Otherwise inconclusive.",
         f"- News helps a case only if, on the same rows and folds, the Brier score with news beats both the price-only model and the base rate, and is better in two of every three folds (at least {MIN_FOLDS}). GO needs both instruments on one timeframe.",
         "- The model, labels, folds and parameters are Phase 10's, unchanged. The locked out-of-sample period is not opened.",
         "",
@@ -140,8 +141,18 @@ def render(cases: list[Case], collection: Collection) -> str:
     return "\n".join(lines)
 
 
-async def _collection(session: AsyncSession) -> tuple[Collection, list[datetime]]:
-    seen = list((await session.execute(select(NewsItem.first_seen_at))).scalars())
+async def _collection(session: AsyncSession) -> tuple[Collection, list[Collected]]:
+    rows = await session.execute(
+        select(NewsItem.first_seen_at, NewsScore.scored_at).outerjoin(
+            NewsScore,
+            and_(
+                NewsScore.news_id == NewsItem.id,
+                NewsScore.prompt_version == PROMPT_VERSION,
+                NewsScore.status == "ok",
+            ),
+        )
+    )
+    everything = [Collected(first_seen, scored_at) for first_seen, scored_at in rows]
     scored = (
         await session.execute(
             select(func.count(NewsScore.id)).where(
@@ -149,7 +160,8 @@ async def _collection(session: AsyncSession) -> tuple[Collection, list[datetime]
             )
         )
     ).scalar_one()
-    return Collection(len(seen), scored, min(seen, default=None)), seen
+    first = min((c.first_seen_at for c in everything), default=None)
+    return Collection(len(everything), scored, first), everything
 
 
 async def _articles(session: AsyncSession, asset: str) -> list[Article]:
@@ -169,7 +181,7 @@ async def _articles(session: AsyncSession, asset: str) -> list[Article]:
 
 async def write_news_report(sessions: async_sessionmaker[AsyncSession], out: Path = OUT) -> str:
     async with sessions() as session:
-        collection, seen = await _collection(session)
+        collection, everything = await _collection(session)
     cases = []
     for symbol in SYMBOLS:
         async with sessions() as session:
@@ -181,17 +193,11 @@ async def write_news_report(sessions: async_sessionmaker[AsyncSession], out: Pat
             series = CandleSeries.from_candles(candles)
             step = timedelta(seconds=Timeframe(timeframe).seconds)
             closes = [t + step for t in series.times]
-            data = covered_rows(build_dataset(series), news_features(closes, articles, seen))
-            days = (
-                (closes[data.index[-1]] - closes[data.index[0]]).total_seconds() / 86400
-                if len(data)
-                else 0.0
-            )
+            data = covered_rows(build_dataset(series), news_features(closes, articles, everything))
+            # Distinct days with coverage: gaps do not count towards the minimum.
+            days = len({closes[i].date() for i in data.index})
             train, test = FOLD_ARGS[timeframe]
-            missing = shortfall(len(data), days, train, test)
-            comparison = (
-                None if missing else compare_with_news(data, min_train_rows=train, test_rows=test)
-            )
+            comparison, missing = judge(data, days, min_train_rows=train, test_rows=test)
             cases.append(Case(symbol, timeframe, closes[-1], len(data), missing, comparison))
     await asyncio.to_thread(out.write_text, render(cases, collection))
     return f"{overall(cases)}: wrote {out}"

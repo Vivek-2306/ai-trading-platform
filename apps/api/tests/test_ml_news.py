@@ -8,9 +8,11 @@ import pytest
 from app.ml.dataset import Dataset
 from app.ml.news_features import (
     Article,
+    Collected,
     Comparison,
     compare_with_news,
     covered_rows,
+    judge,
     news_features,
     price_only,
     shortfall,
@@ -25,6 +27,12 @@ def _article(seen: float, scored: float, sentiment: float = 1.0, relevance: floa
     return Article(T0 + seen * H, T0 + scored * H, sentiment, relevance)
 
 
+def _every_hour(first: int, last: int, scored: bool = True) -> list[Collected]:
+    return [
+        Collected(T0 + i * H, T0 + (i + 0.1) * H if scored else None) for i in range(first, last)
+    ]
+
+
 def test_features_use_only_what_was_known_before_the_close() -> None:
     articles = [
         _article(30, 30.2, 1.0, 0.9),
@@ -33,20 +41,20 @@ def test_features_use_only_what_was_known_before_the_close() -> None:
         _article(40, 40, 1.0, 1.0),  # seen at the close
         _article(10, 10.1, -1.0, 1.0),  # older than the window
     ]
-    collected = [T0, *(a.first_seen_at for a in articles)]
 
-    row = news_features([T0 + 40 * H], articles, collected)[0]
+    row = news_features([T0 + 40 * H], articles, _every_hour(0, 60))[0]
 
     assert row.tolist() == pytest.approx([2, (0.9 - 0.3) / 1.2, 0.9])
 
 
 def test_changing_the_future_changes_nothing_earlier() -> None:
     closes = [T0 + i * H for i in range(25, 60)]
-    collected = [T0 + i * H for i in range(0, 60)]
     articles = [_article(i, i + 0.1) for i in range(0, 60, 3)]
     later = [*articles, _article(45.5, 45.6, -1.0, 1.0)]
+    collected = _every_hour(0, 60)
 
-    before, after = (news_features(closes, a, collected) for a in (articles, later))
+    before = news_features(closes, articles, collected)
+    after = news_features(closes, later, [*collected, Collected(T0 + 45.5 * H, T0 + 45.6 * H)])
 
     cut = sum(c <= T0 + 45.5 * H for c in closes)
     np.testing.assert_array_equal(before[:cut], after[:cut])
@@ -54,15 +62,37 @@ def test_changing_the_future_changes_nothing_earlier() -> None:
 
 
 def test_no_collection_means_missing_not_zero() -> None:
-    collected = [T0 + 100 * H, T0 + 101 * H]
-    closes = [T0, T0 + 101 * H, T0 + 124.5 * H, T0 + 200 * H]
+    closes = [T0, T0 + 101 * H, T0 + 130 * H, T0 + 200 * H]
 
-    out = news_features(closes, [], collected)
+    out = news_features(closes, [], _every_hour(100, 150))
 
     assert np.isnan(out[0]).all()  # before collection
     assert np.isnan(out[1]).all()  # collection began inside the window
     assert out[2].tolist() == [0, 0, 0]  # running, nothing about this asset
     assert np.isnan(out[3]).all()  # collection stopped
+
+
+def test_a_pause_inside_the_window_means_missing() -> None:
+    close = [T0 + 50 * H]
+
+    paused = [*_every_hour(0, 30), *_every_hour(40, 50)]
+    brief = [*_every_hour(0, 30), *_every_hour(34, 50)]
+
+    assert np.isnan(news_features(close, [], paused)).all()
+    assert np.isfinite(news_features(close, [], brief)).all()
+
+
+def test_news_that_was_not_scored_is_missing_not_neutral() -> None:
+    close = [T0 + 50 * H]
+
+    unscored = _every_hour(0, 60, scored=False)
+    mostly_unscored = [*_every_hour(0, 40), *_every_hour(40, 60, scored=False)]
+    scored_too_late = [Collected(c.first_seen_at, T0 + 90 * H) for c in _every_hour(0, 60)]
+    just_arrived = [*_every_hour(0, 49), *_every_hour(49, 50, scored=False)]
+
+    for collected in (unscored, mostly_unscored, scored_too_late):
+        assert np.isnan(news_features(close, [], collected)).all()
+    assert np.isfinite(news_features(close, [], just_arrived)).all()
 
 
 def _dataset(rows: int, x: np.ndarray, y: np.ndarray) -> Dataset:
@@ -104,6 +134,25 @@ def test_too_little_data_is_named() -> None:
     assert "6000 are needed" in str(shortfall(5999, 400, 3000, 1000))
     assert "180 are needed" in str(shortfall(6000, 179, 3000, 1000))
     assert shortfall(6000, 180, 3000, 1000) is None
+
+
+@pytest.mark.parametrize(("rows", "reason"), [(5999, "6000 are needed"), (6000, "test folds")])
+def test_enough_rows_but_too_few_folds_is_not_a_verdict(rows: int, reason: str) -> None:
+    index = np.arange(rows)
+    data = Dataset(
+        index=index, x=np.zeros((rows, 5)), y=np.zeros(rows, np.int8), label_end=index + 24
+    )
+
+    comparison, missing = judge(data, 400, min_train_rows=3000, test_rows=1000)
+
+    assert comparison is None
+    assert reason in str(missing)
+
+
+def test_a_comparison_with_too_few_folds_is_inconclusive_not_no_go() -> None:
+    two_folds = Comparison(2000, 2, 0.25, 0.20, 0.24, 2)
+
+    assert overall([Case("BTC/USDT", "1h", T0, 2000, None, two_folds)]) == "INCONCLUSIVE"
 
 
 def _case(timeframe: str, helps: bool | None, end: datetime = T0) -> Case:

@@ -10,6 +10,7 @@ import httpx2
 import pytest
 
 from app.ai.client import (
+    AIBadReplyError,
     AIClient,
     AIError,
     AIRefusedError,
@@ -142,9 +143,9 @@ async def test_an_unexpected_crash_leaves_the_worst_case_reserved() -> None:
     ("answer", "error"),
     [
         (reply(stop="refusal", text=""), AIRefusedError),
-        (reply(stop="max_tokens", text='{"a"'), AIError),
-        (reply(text="not json"), AIError),
-        (reply(text="[1]"), AIError),
+        (reply(stop="max_tokens", text='{"a"'), AIBadReplyError),
+        (reply(text="not json"), AIBadReplyError),
+        (reply(text="[1]"), AIBadReplyError),
     ],
 )
 async def test_unusable_replies_are_errors_but_still_paid_for(
@@ -263,3 +264,15 @@ async def test_sdk_errors_are_classified_without_their_messages() -> None:
 
 async def test_the_real_client_closes() -> None:
     await AnthropicTransport("test-key").aclose()
+
+
+async def test_a_reply_from_an_unpriced_model_keeps_the_worst_case() -> None:
+    ledger = MemoryLedger()
+
+    with pytest.raises(AIBadReplyError, match="without a price"):
+        await _client(ledger, FakeTransport(reply(model="claude-next"))).call(_request())
+
+    assert ledger.rows[0].status == "unknown"
+    assert ledger.rows[0].cost == worst_case_cost(
+        "claude-haiku-5-5", input_token_bound(_request()), 1000
+    )
