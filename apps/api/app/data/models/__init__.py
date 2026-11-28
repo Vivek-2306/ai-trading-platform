@@ -3,7 +3,7 @@
 from app.data.models.ai import AiCall
 from app.data.models.backtests import BacktestRun, OosLock
 from app.data.models.market import AssetClass, Candle, Instrument, Timeframe
-from app.data.models.news import NewsItem
+from app.data.models.news import NewsItem, NewsScore
 from app.data.models.risk import KillSwitchEvent
 from app.data.models.signals import Signal, SignalAction
 
@@ -15,6 +15,7 @@ __all__ = [
     "Instrument",
     "KillSwitchEvent",
     "NewsItem",
+    "NewsScore",
     "OosLock",
     "Signal",
     "SignalAction",

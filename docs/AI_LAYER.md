@@ -26,3 +26,15 @@ amount does not fit, nothing is sent. Afterwards the reservation is replaced by 
 - The SDK's automatic retries are off, so one reservation never pays for two requests.
 - Opus requests opt into the API's server-side refusal fallback, which can re-run a declined request on another
   model. Both attempts are counted.
+
+## News scoring (`app/news/scoring.py`)
+
+- The bulk model rates each new article: `sentiment` (-1 to 1), `relevance` (0 to 1) and affected `assets`
+  (BTC, ETH, GOLD). The reply must match a fixed schema and the ranges; anything else is stored as `rejected`
+  and never repaired or paid for twice. A budget limit or three failed calls in a row end the run.
+- Article text is untrusted. It is sent as JSON data with an instruction not to follow anything in it. The
+  worst an article can do is skew its own scores: scoring has no tools, and scores never size or place orders.
+- Only articles first seen in the last 24 hours are scored. Older backlog stays unscored.
+- `visible_news(asset, as_of, window)` returns only articles **first seen and scored before** `as_of` (a
+  candle's close time). Use it for anything that must not look ahead.
+- Change `PROMPT_VERSION` with any prompt or schema change; versions are never mixed.

@@ -66,7 +66,7 @@ Results to remember: `rules-v2` does not beat buy-and-hold (Phase 9). Phase 9b s
 
 ## In progress
 
-Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 done (spend cap, `docs/AI_LAYER.md`; never called live). AITP-89 next.
+Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 done (spend cap, `docs/AI_LAYER.md`; never called live). AITP-89 done (Haiku scoring; never called live). AITP-90 next.
 
 ## Next up
 

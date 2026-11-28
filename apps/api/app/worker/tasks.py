@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.ai.client import build_client
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.data.adapters.base import RawCandle
@@ -17,6 +18,7 @@ from app.data.retention import delete_old_minute_candles
 from app.data.universe import InstrumentSpec, default_universe
 from app.data.update import update_instrument
 from app.news.ingest import ingest
+from app.news.scoring import score_items, unscored
 from app.news.sources import build_sources
 from app.signals.runner import run_signal
 from app.worker.celery_app import celery_app
@@ -172,6 +174,32 @@ async def _fetch_news() -> dict[str, int]:
 def fetch_news() -> dict[str, int]:
     """Store new articles from the free news sources."""
     return asyncio.run(_fetch_news())
+
+
+async def _score_news() -> int:
+    settings = get_settings()
+    if settings.anthropic_api_key is None:
+        logger.info("news_scoring_off", reason="no ANTHROPIC_API_KEY")
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    built = build_client(settings, sessions)
+    assert built is not None  # the key was checked above
+    client, transport = built
+    try:
+        async with sessions() as session:
+            items = await unscored(session, datetime.now(UTC))
+        return (await score_items(sessions, client, settings.ai_model_bulk, items)).scored
+    finally:
+        await transport.aclose()
+        await engine.dispose()
+
+
+# A rare double run can pay for an article twice; the spend cap still holds and one score is kept.
+@celery_app.task(name="app.worker.tasks.score_news", ignore_result=True)
+def score_news() -> int:
+    """Rate new articles with the bulk AI model, within the spend cap."""
+    return asyncio.run(_score_news())
 
 
 async def _backtest(

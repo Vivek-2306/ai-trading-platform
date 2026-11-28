@@ -63,6 +63,11 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.fetch_news",
                 "schedule": crontab(minute=f"*/{settings.news_fetch_interval_minutes}"),
             },
+            # Between news fetches. Does nothing without ANTHROPIC_API_KEY.
+            "score-news": {
+                "task": "app.worker.tasks.score_news",
+                "schedule": crontab(minute="5,20,35,50"),
+            },
             # Two minutes past each hour, once the exchange has published the closed candle.
             "update-candles": {
                 "task": "app.worker.tasks.update_candles",
