@@ -1,4 +1,4 @@
-"""Anthropic list prices, used to enforce the spend cap. Checked 2026-11-28.
+"""Provider list prices, used to enforce the spend cap. Checked 2026-11-28.
 
 A model without a price here is refused: an unknown price cannot be capped.
 """
@@ -30,6 +30,9 @@ PRICES: dict[str, Price] = {
     "claude-haiku-5-5": _price("0.10", "0.50", "0.01"),  # prompts up to MAX_INPUT_TOKENS
     "claude-sonnet-5-5": _price("2", "10", "0.10"),
     "claude-opus-5-5": _price("4", "20", "0.20"),
+    # Voyage embeddings (docs.voyageai.com/pricing). The free token allowance is ignored, so
+    # the cap counts every token as paid.
+    "voyage-4-lite": _price("0.02", "0", "0"),
     # Only reached through the server-side fallback.
     "claude-opus-5": _price("5", "25", "0.50"),
     "claude-opus-4-8": _price("5", "25", "0.50"),

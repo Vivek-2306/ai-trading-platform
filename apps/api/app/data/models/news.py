@@ -3,6 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -63,3 +64,20 @@ class NewsScore(Base):
     relevance: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))  # 0 to 1
     assets: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")  # BTC, ETH, GOLD
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+EMBEDDING_DIMENSIONS = 1024
+
+
+class NewsEmbedding(Base):
+    """A vector for "have we seen news like this before?". Context only."""
+
+    __tablename__ = "news_embeddings"
+
+    news_id: Mapped[int] = mapped_column(
+        ForeignKey("news_items.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Vectors from different models cannot be compared.
+    model: Mapped[str] = mapped_column(String(64), primary_key=True)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

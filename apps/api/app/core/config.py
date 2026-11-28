@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     ai_monthly_budget_usd: Decimal = Field(default=Decimal("5"), ge=0, le=200)
     ai_daily_budget_usd: Decimal = Field(default=Decimal("0.50"), ge=0, le=20)
     ai_max_explanations_per_day: int = Field(default=5, ge=0, le=100)
+    ai_embedding_model: str = "voyage-4-lite"  # used only with VOYAGE_API_KEY
+    ai_max_embedding_batches_per_day: int = Field(default=100, ge=0, le=1000)
     ai_max_news_scored_per_day: int = Field(default=300, ge=0, le=3000)
     # News. RSS needs no key; Finnhub's free tier is used only when a key is set.
     finnhub_api_key: SecretStr | None = None

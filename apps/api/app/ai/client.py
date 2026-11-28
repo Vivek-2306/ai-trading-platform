@@ -49,6 +49,7 @@ def limits_from(settings: Settings) -> Limits:
         daily_calls={
             "news_score": settings.ai_max_news_scored_per_day,
             "signal_explanation": settings.ai_max_explanations_per_day,
+            "embedding": settings.ai_max_embedding_batches_per_day,
         },
     )
 

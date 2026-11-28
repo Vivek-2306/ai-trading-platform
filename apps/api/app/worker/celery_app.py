@@ -68,6 +68,11 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.score_news",
                 "schedule": crontab(minute="5,20,35,50"),
             },
+            # Optional: does nothing without VOYAGE_API_KEY and the `ai` dependency group.
+            "embed-news": {
+                "task": "app.worker.tasks.embed_news",
+                "schedule": crontab(minute="8,38"),
+            },
             # Two minutes past each hour, once the exchange has published the closed candle.
             "update-candles": {
                 "task": "app.worker.tasks.update_candles",

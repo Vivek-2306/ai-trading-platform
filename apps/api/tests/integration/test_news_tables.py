@@ -7,7 +7,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.data.models import NewsItem, NewsScore
+from app.data.models import NewsEmbedding, NewsItem, NewsScore
+from app.news.embeddings import similar_past_news
 from app.news.ingest import store_articles
 from app.news.scoring import PROMPT_VERSION, unscored, visible_news
 from app.news.sources import Article
@@ -80,3 +81,39 @@ def test_a_candle_only_sees_news_it_could_have_had(postgres_url: str) -> None:
 
     assert titles == ["visible"]
     assert not waiting & set(cases)  # every one of them already has a score
+
+
+def test_similar_news_is_ordered_and_never_from_the_future(postgres_url: str) -> None:
+    _migrate(postgres_url)
+    now = T0 + timedelta(days=200)
+
+    def vector(x: float, y: float) -> list[float]:
+        return [x, y] + [0.0] * 1022
+
+    # name: (vector, minutes before `now` that it was seen and embedded)
+    cases = {
+        "query": (vector(1, 0), 5),
+        "close": (vector(1, 0.1), 60),
+        "far": (vector(0, 1), 60),
+        "future": (vector(1, 0), -60),
+    }
+
+    async def work(session: AsyncSession) -> list[str]:
+        ids = {}
+        for name, (values, minutes) in cases.items():
+            article = Article("s", f"https://news.example/similar/{name}", name, "", None)
+            at = now - timedelta(minutes=minutes)
+            await store_articles(session, [article], at)
+            ids[name] = (
+                await session.execute(
+                    select(NewsItem.id).where(NewsItem.dedup_key == article.dedup_key)
+                )
+            ).scalar_one()
+            session.add(
+                NewsEmbedding(news_id=ids[name], model="m", embedding=values, created_at=at)
+            )
+        await session.commit()
+        assert await similar_past_news(session, -1, "m", now) == []
+        return [n.title for n in await similar_past_news(session, ids["query"], "m", now)]
+
+    assert _run(postgres_url, work) == ["close", "far"]

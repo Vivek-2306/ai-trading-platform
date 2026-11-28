@@ -16,6 +16,7 @@ amount does not fit, nothing is sent. Afterwards the reservation is replaced by 
 | `AI_DAILY_BUDGET_USD` | 0.50 | Per UTC day |
 | `AI_MAX_EXPLANATIONS_PER_DAY` | 5 | Attempts per UTC day |
 | `AI_MAX_NEWS_SCORED_PER_DAY` | 300 | Attempts per UTC day |
+| `AI_MAX_EMBEDDING_BATCHES_PER_DAY` | 100 | Optional embedding calls per UTC day |
 
 - Spend is stored in the `ai_calls` table (tokens and cost per call, never prompt or reply text). A database
   lock stops two processes from spending the same remaining budget.
@@ -38,3 +39,10 @@ amount does not fit, nothing is sent. Afterwards the reservation is replaced by 
 - `visible_news(asset, as_of, window)` returns only articles **first seen and scored before** `as_of` (a
   candle's close time). Use it for anything that must not look ahead.
 - Change `PROMPT_VERSION` with any prompt or schema change; versions are never mixed.
+
+## Embeddings (optional, `app/news/embeddings.py`)
+
+Off unless `VOYAGE_API_KEY` is set and the `ai` dependency group is installed (it is not in the Docker image).
+`voyage-4-lite` vectors go to `news_embeddings` (pgvector). Calls use the same spend cap; the provider's free
+allowance is ignored, so every token is counted as paid. `similar_past_news` only returns articles seen and
+embedded before the given time. Voyage has not been called live.

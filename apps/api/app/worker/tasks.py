@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.ai.client import build_client
+from app.ai.client import build_client, limits_from
+from app.ai.ledger import DbLedger
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.data.adapters.base import RawCandle
@@ -17,6 +18,7 @@ from app.data.repository import get_or_create_instrument, insert_candles
 from app.data.retention import delete_old_minute_candles
 from app.data.universe import InstrumentSpec, default_universe
 from app.data.update import update_instrument
+from app.news.embeddings import VoyageEmbedder, embed_items, unembedded, voyage_available
 from app.news.ingest import ingest
 from app.news.scoring import score_items, unscored
 from app.news.sources import build_sources
@@ -200,6 +202,31 @@ async def _score_news() -> int:
 def score_news() -> int:
     """Rate new articles with the bulk AI model, within the spend cap."""
     return asyncio.run(_score_news())
+
+
+async def _embed_news() -> int:
+    settings = get_settings()
+    if settings.voyage_api_key is None or not voyage_available():
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        embedder = VoyageEmbedder(
+            settings.voyage_api_key.get_secret_value(), settings.ai_embedding_model
+        )
+        async with sessions() as session:
+            items = await unembedded(session, embedder.model, datetime.now(UTC))
+        return await embed_items(
+            sessions, embedder, DbLedger(sessions), limits_from(settings), items
+        )
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="app.worker.tasks.embed_news", ignore_result=True)
+def embed_news() -> int:
+    """Embed new articles (optional), within the spend cap."""
+    return asyncio.run(_embed_news())
 
 
 async def _backtest(

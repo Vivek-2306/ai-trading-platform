@@ -177,7 +177,7 @@ def test_ai_is_off_without_a_key_and_defaults_are_low() -> None:
     assert build_client(settings, None) is None  # type: ignore[arg-type]
     limits = limits_from(settings)
     assert (limits.monthly_usd, limits.daily_usd) == (Decimal("5"), Decimal("0.50"))
-    assert limits.daily_calls == {"news_score": 300, "signal_explanation": 5}
+    assert limits.daily_calls == {"news_score": 300, "signal_explanation": 5, "embedding": 100}
 
 
 def _sdk_usage(i: int, o: int, **extra: Any) -> SimpleNamespace:
