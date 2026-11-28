@@ -3272,6 +3272,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "anthropic" },
     { name = "asyncpg" },
     { name = "ccxt" },
     { name = "celery", extra = ["redis"] },
@@ -3344,6 +3345,7 @@ ml = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
+    { name = "anthropic", specifier = ">=2.13.0" },
     { name = "asyncpg", specifier = ">=0.32.0" },
     { name = "ccxt", specifier = ">=4.5.94" },
     { name = "celery", extras = ["redis"], specifier = ">=5.7.0" },

@@ -1,5 +1,6 @@
 """Application settings, loaded from environment variables (and the repo-root env file in dev)."""
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -67,6 +68,12 @@ class Settings(BaseSettings):
     twelve_data_api_key: SecretStr | None = None
     ai_model_bulk: str = "claude-haiku-5-5"  # cheap, high-volume work such as news tagging
     ai_model_reasoning: str = "claude-opus-5-5"  # final reasoning on a signal
+    # AI spend cap, per UTC month and day. Calls are refused once a limit would be passed.
+    # Low defaults on purpose; set your own in the env file. 0 turns paid calls off.
+    ai_monthly_budget_usd: Decimal = Field(default=Decimal("5"), ge=0, le=200)
+    ai_daily_budget_usd: Decimal = Field(default=Decimal("0.50"), ge=0, le=20)
+    ai_max_explanations_per_day: int = Field(default=5, ge=0, le=100)
+    ai_max_news_scored_per_day: int = Field(default=300, ge=0, le=3000)
     # News. RSS needs no key; Finnhub's free tier is used only when a key is set.
     finnhub_api_key: SecretStr | None = None
     news_rss_feeds: Annotated[list[str], NoDecode] = Field(
