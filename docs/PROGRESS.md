@@ -66,7 +66,12 @@ Results to remember: `rules-v2` does not beat buy-and-hold (Phase 9). Phase 9b s
 
 ## In progress
 
-Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 done (spend cap, `docs/AI_LAYER.md`; never called live). AITP-89 done (Haiku scoring; never called live). AITP-90 done (embeddings; Voyage never called live). AITP-91 done (Opus explanations; never called live). AITP-92 next.
+Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 done (spend cap, `docs/AI_LAYER.md`; never called live). AITP-89 done (Haiku scoring; never called live). AITP-90 done (embeddings; Voyage never called live). AITP-91 done (Opus explanations; never called live). AITP-92 done: **inconclusive** (`docs/NEWS_RESEARCH.md`). All six tickets done; self-review and PR next.
+
+**Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
+tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
+the default is to leave news unevaluated. Related: locks are per strategy name and their start dates differ
+(`rules-v2` 1d locks from 2025-09-12, the ML research from 2026-02-05), so a new name can get a later boundary.
 
 ## Next up
 
