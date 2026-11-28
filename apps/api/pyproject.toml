@@ -10,6 +10,7 @@ dependencies = [
     "ccxt>=4.5.94",
     "celery[redis]>=5.7.0",
     "fastapi>=0.165.0",
+    "feedparser>=6.0.14",
     "httpx>=0.28.1",
     "numpy>=2.5.5",
     "pydantic>=2.14.4",
@@ -99,7 +100,7 @@ files = ["app", "tests"]
 
 [[tool.mypy.overrides]]
 # ccxt and ta-lib ship no type hints; the `ml` group is not installed in the default CI job.
-module = ["ccxt", "ccxt.*", "talib", "talib.*", "lightgbm", "lightgbm.*", "sklearn", "sklearn.*", "mlflow", "mlflow.*"]
+module = ["ccxt", "ccxt.*", "talib", "talib.*", "lightgbm", "lightgbm.*", "sklearn", "sklearn.*", "mlflow", "mlflow.*", "feedparser"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

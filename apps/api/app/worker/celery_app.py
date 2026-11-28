@@ -59,6 +59,10 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.run_signals",
                 "schedule": crontab(minute="10,40"),
             },
+            "fetch-news": {
+                "task": "app.worker.tasks.fetch_news",
+                "schedule": crontab(minute=f"*/{settings.news_fetch_interval_minutes}"),
+            },
             # Two minutes past each hour, once the exchange has published the closed candle.
             "update-candles": {
                 "task": "app.worker.tasks.update_candles",

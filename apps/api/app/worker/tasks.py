@@ -16,6 +16,8 @@ from app.data.repository import get_or_create_instrument, insert_candles
 from app.data.retention import delete_old_minute_candles
 from app.data.universe import InstrumentSpec, default_universe
 from app.data.update import update_instrument
+from app.news.ingest import ingest
+from app.news.sources import build_sources
 from app.signals.runner import run_signal
 from app.worker.celery_app import celery_app
 
@@ -151,6 +153,25 @@ async def _run_signals() -> dict[str, str]:
 def run_signals() -> dict[str, str]:
     """Produce a signal for the newest closed candle of every tracked instrument."""
     return asyncio.run(_run_signals())
+
+
+async def _fetch_news() -> dict[str, int]:
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    key = settings.finnhub_api_key
+    sources = build_sources(settings.news_rss_feeds, key.get_secret_value() if key else None)
+    try:
+        return (await ingest(sessions, sources)).stored
+    finally:
+        await engine.dispose()
+
+
+# Safe to run twice: an article already stored is skipped.
+@celery_app.task(name="app.worker.tasks.fetch_news", ignore_result=True)
+def fetch_news() -> dict[str, int]:
+    """Store new articles from the free news sources."""
+    return asyncio.run(_fetch_news())
 
 
 async def _backtest(

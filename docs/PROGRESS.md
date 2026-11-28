@@ -66,7 +66,7 @@ Results to remember: `rules-v2` does not beat buy-and-hold (Phase 9). Phase 9b s
 
 ## In progress
 
-Phase 11: tickets created; implementation starting with AITP-87.
+Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 next.
 
 ## Next up
 
