@@ -899,13 +899,19 @@ def test_signals_are_append_only(postgres_url: str) -> None:
             except DBAPIError as exc:
                 await session.rollback()
                 out[name] = "append-only" if "append-only" in str(exc) else str(exc)
-        try:
-            await session.execute(text("TRUNCATE signals"))
-            await session.commit()
-            out["truncate"] = "allowed"
-        except DBAPIError as exc:
-            await session.rollback()
-            out["truncate"] = "append-only" if "append-only" in str(exc) else str(exc)
+        # A plain TRUNCATE is already refused because explanations reference signals; CASCADE
+        # gets past that and must be stopped by the append-only trigger.
+        for name, statement, refusal in (
+            ("truncate_plain", "TRUNCATE signals", "referenced in a foreign key"),
+            ("truncate", "TRUNCATE signals CASCADE", "append-only"),
+        ):
+            try:
+                await session.execute(text(statement))
+                await session.commit()
+                out[name] = "allowed"
+            except DBAPIError as exc:
+                await session.rollback()
+                out[name] = refusal if refusal in str(exc) else str(exc)
         row = (
             await session.execute(
                 text(
@@ -944,6 +950,7 @@ def test_signals_are_append_only(postgres_url: str) -> None:
     assert out["first"] is True
     assert out["again"] is False  # one signal per instrument, timeframe, candle and rule version
     assert out["update"] == out["delete"] == out["truncate"] == "append-only"
+    assert out["truncate_plain"] == "referenced in a foreign key"
     assert out["row"] == (
         "BUY",
         Decimal("0.7000"),

@@ -188,6 +188,15 @@ export type Signal = {
   risk?: SignalRisk;
   /** BUY or SELL that passed the risk veto and is not stale. */
   actionable?: boolean;
+  /** AI commentary on a BUY whose plan is shown. It changes nothing and can be wrong. */
+  explanation?: {
+    summary: string;
+    case_for: string[];
+    risks: string[];
+    news: { title: string; url: string }[];
+    model: string;
+    created_at: string;
+  } | null;
 };
 
 /** The newest signal per instrument and timeframe, or null if the API cannot answer. */

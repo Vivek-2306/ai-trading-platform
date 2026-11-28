@@ -120,6 +120,61 @@ export function RiskNotes({ signal }: { signal: Signal }) {
   );
 }
 
+/** AI commentary on a BUY. Plain text only: it is model output built partly from news. */
+export function AiExplanation({ signal }: { signal: Signal }) {
+  const note = signal.explanation;
+  if (!note || signal.stale) return null;
+  const lists: [string, string[]][] = [
+    ["Case for", note.case_for],
+    ["Risks", note.risks],
+  ];
+  const links = note.news.filter((item) => /^https?:\/\//i.test(item.url));
+  return (
+    <details className="mt-4">
+      <summary className="cursor-pointer text-sm font-medium text-accent">AI explanation</summary>
+      <div className="mt-3 space-y-3 text-sm wrap-anywhere">
+        <p role="note" className="text-muted">
+          Written by AI ({note.model}). It does not change the signal or the plan, and it can be
+          wrong.
+        </p>
+        <p>{note.summary}</p>
+        {lists.map(([title, points]) =>
+          points.length === 0 ? null : (
+            <div key={title}>
+              <p className="font-medium">{title}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {points.map((point, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of plain strings
+                  <li key={index}>{point}</li>
+                ))}
+              </ul>
+            </div>
+          ),
+        )}
+        {links.length > 0 && (
+          <div>
+            <p className="font-medium">News the AI was given</p>
+            <ul className="mt-1 list-disc pl-5">
+              {links.map((item) => (
+                <li key={item.url}>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    {item.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
 /** One signal with its agreement score and the reasons behind it. */
 export function SignalCard({ signal }: { signal: Signal }) {
   const agreement = Math.round(Number(signal.confidence) * 100);
@@ -150,6 +205,7 @@ export function SignalCard({ signal }: { signal: Signal }) {
 
       <RiskPlan signal={signal} />
       <RiskNotes signal={signal} />
+      <AiExplanation signal={signal} />
 
       <div className={cn("mt-4", signal.stale && "opacity-50")}>
         <div className="flex justify-between text-sm text-muted">

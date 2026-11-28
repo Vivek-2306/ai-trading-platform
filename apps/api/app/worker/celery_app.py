@@ -73,6 +73,11 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.embed_news",
                 "schedule": crontab(minute="8,38"),
             },
+            # After each signal run. Does nothing without ANTHROPIC_API_KEY.
+            "explain-signals": {
+                "task": "app.worker.tasks.explain_signals",
+                "schedule": crontab(minute="15,45"),
+            },
             # Two minutes past each hour, once the exchange has published the closed candle.
             "update-candles": {
                 "task": "app.worker.tasks.update_candles",

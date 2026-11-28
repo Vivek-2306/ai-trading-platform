@@ -26,6 +26,7 @@ MAY_USE_SIGNAL = {
     "data/repository.py",  # record_signal (the one writer)
     "signals/runner.py",  # to_signal (the one builder)
     "api/signals.py",  # read-only endpoints
+    "ai/explain.py",  # read-only, enforced by test_ai_boundaries.py
 }
 MAY_CALL_RECORD_SIGNAL = {"signals/runner.py", "data/repository.py"}
 

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.ai.client import build_client, limits_from
+from app.ai.explain import explain_pending
 from app.ai.ledger import DbLedger
 from app.core.config import get_settings
 from app.core.logging import get_logger
@@ -227,6 +228,28 @@ async def _embed_news() -> int:
 def embed_news() -> int:
     """Embed new articles (optional), within the spend cap."""
     return asyncio.run(_embed_news())
+
+
+async def _explain_signals() -> int:
+    settings = get_settings()
+    if settings.anthropic_api_key is None:
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    built = build_client(settings, sessions)
+    assert built is not None  # the key was checked above
+    client, transport = built
+    try:
+        return (await explain_pending(sessions, client, settings.ai_model_reasoning)).explained
+    finally:
+        await transport.aclose()
+        await engine.dispose()
+
+
+@celery_app.task(name="app.worker.tasks.explain_signals", ignore_result=True)
+def explain_signals() -> int:
+    """Write explanations for new BUY signals, within the spend cap. Changes no signal."""
+    return asyncio.run(_explain_signals())
 
 
 async def _backtest(

@@ -7,9 +7,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import SessionDep
-from app.data.models import Instrument, Signal, SignalAction, Timeframe
+from app.data.models import Instrument, Signal, SignalAction, SignalExplanation, Timeframe
 from app.risk.killswitch import kill_switch_state
 from app.signals.runner import STALE_AFTER_CANDLES
 
@@ -64,6 +65,22 @@ class RiskOut(BaseModel):
     size: SizeOut | None = None
 
 
+class NewsLinkOut(BaseModel):
+    title: str
+    url: str
+
+
+class ExplanationOut(BaseModel):
+    """AI commentary on the signal. It changes nothing, and it can be wrong."""
+
+    summary: str
+    case_for: list[str]
+    risks: list[str]
+    news: list[NewsLinkOut]  # what the model was given
+    model: str
+    created_at: datetime
+
+
 class SignalOut(BaseModel):
     id: int
     instrument_id: int
@@ -83,6 +100,8 @@ class SignalOut(BaseModel):
     actionable: bool = False
     # True when the candle this signal is about is old (feed or job stopped): do not act on it.
     stale: bool = False
+    # Only for a BUY whose plan is shown. Written after the signal, if the AI layer is on.
+    explanation: ExplanationOut | None = None
 
 
 class SignalsResponse(BaseModel):
@@ -96,6 +115,7 @@ def _out(
     instrument: Instrument,
     now: datetime | None = None,
     kill_switch_on: bool = False,
+    explanation: SignalExplanation | None = None,
 ) -> SignalOut:
     now = now or datetime.now(UTC)
     seconds = Timeframe(signal.timeframe).seconds
@@ -140,7 +160,18 @@ def _out(
         and not kill_switch_on
         and action in (SignalAction.BUY, SignalAction.SELL),
         stale=is_stale,
+        # It talks about the plan, so it is shown only when the plan is.
+        explanation=ExplanationOut.model_validate(explanation, from_attributes=True)
+        if explanation is not None and show_plan and explanation.status == "ok"
+        else None,
     )
+
+
+async def _explanations(session: AsyncSession, ids: list[int]) -> dict[int, SignalExplanation]:
+    rows = await session.execute(
+        select(SignalExplanation).where(SignalExplanation.signal_id.in_(ids))
+    )
+    return {e.signal_id: e for e in rows.scalars()}
 
 
 @router.get("", summary="List signals")
@@ -170,7 +201,11 @@ async def list_signals(
         statement = statement.where(Signal.id < before_id)
     rows = (await session.execute(statement)).all()
     switch_on = (await kill_switch_state(session)).active
-    items = [_out(signal, instrument, kill_switch_on=switch_on) for signal, instrument in rows]
+    notes = await _explanations(session, [signal.id for signal, _ in rows])
+    items = [
+        _out(signal, instrument, kill_switch_on=switch_on, explanation=notes.get(signal.id))
+        for signal, instrument in rows
+    ]
     return SignalsResponse(
         signals=items, next_before_id=items[-1].id if len(items) == limit else None
     )
@@ -197,4 +232,8 @@ async def latest_signals(session: SessionDep) -> list[SignalOut]:
         )
     ).all()
     switch_on = (await kill_switch_state(session)).active
-    return [_out(signal, instrument, kill_switch_on=switch_on) for signal, instrument in rows]
+    notes = await _explanations(session, [signal.id for signal, _ in rows])
+    return [
+        _out(signal, instrument, kill_switch_on=switch_on, explanation=notes.get(signal.id))
+        for signal, instrument in rows
+    ]

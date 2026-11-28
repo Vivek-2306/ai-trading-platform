@@ -75,6 +75,42 @@ describe("SignalCard", () => {
   });
 });
 
+describe("AiExplanation", () => {
+  const explanation = {
+    summary: "The rules saw an uptrend. <img src=x onerror=alert(1)>",
+    case_for: ["Trend is up"],
+    risks: ["It can reverse"],
+    news: [
+      { title: "A real article", url: "https://news.example/a" },
+      { title: "A bad link", url: "javascript:alert(1)" },
+    ],
+    model: "claude-opus-5-5",
+    created_at: "2026-11-24T09:15:00Z",
+  };
+
+  it("is labelled as AI, shown as plain text, and links only http(s) news", () => {
+    const { container } = render(<SignalCard signal={signal({ explanation })} />);
+    expect(screen.getByText(/Written by AI \(claude-opus-5-5\)/)).toHaveTextContent(
+      /does not change the signal/,
+    );
+    expect(screen.getByText(/onerror=alert/)).toBeInTheDocument();
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("It can reverse")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "A real article" })).toHaveAttribute(
+      "rel",
+      "noopener noreferrer",
+    );
+    expect(screen.queryByText("A bad link")).not.toBeInTheDocument();
+  });
+
+  it("is hidden for a stale signal and when there is none", () => {
+    const { rerender } = render(<SignalCard signal={signal({ explanation, stale: true })} />);
+    expect(screen.queryByText("AI explanation")).not.toBeInTheDocument();
+    rerender(<SignalCard signal={signal({ explanation: null })} />);
+    expect(screen.queryByText("AI explanation")).not.toBeInTheDocument();
+  });
+});
+
 describe("ActionBadge", () => {
   it.each([
     ["BUY", "BUY"],

@@ -46,3 +46,16 @@ Off unless `VOYAGE_API_KEY` is set and the `ai` dependency group is installed (i
 `voyage-4-lite` vectors go to `news_embeddings` (pgvector). Calls use the same spend cap; the provider's free
 allowance is ignored, so every token is counted as paid. `similar_past_news` only returns articles seen and
 embedded before the given time. Voyage has not been called live.
+
+## Signal explanations (`app/ai/explain.py`)
+
+- Runs at :15 and :45. Only fresh, risk-approved BUY signals are explained, never while the kill switch is on.
+  There is deliberately no API endpoint that triggers a paid call.
+- Sent: symbol, timeframe, rule reasons, indicator values, entry, stop, target, risk-to-reward, and up to 8
+  scored headlines visible at the candle's close. **Position size and capital are never sent.**
+- The reply has only `summary`, `case_for` and `risks`. It is stored in `signal_explanations`, one per signal;
+  a refused or invalid reply is stored as rejected. Signal rows are append-only and are never touched.
+- `tests/test_ai_boundaries.py` fails if the AI or news code imports execution, sizing or signal writing, if the
+  explainer writes anything but explanations, or if risk or signal code reads AI output.
+- The API returns the explanation only when it also shows the plan; the web card labels it as AI-written and
+  shows it as plain text.
