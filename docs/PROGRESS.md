@@ -8,9 +8,10 @@
 (option A: judge the swing lock once before paper trading). Then 12b (AITP-98 … 100). Pass rules:
 `docs/PAPER_TRADING.md`. Phases 1 to 11 are merged (PRs up to #24).
 
-Results to remember: `rules-v2` does not beat buy-and-hold on tuning (Phase 9). Phase 9b scalping: no-go
-(`docs/SCALPING_RESEARCH.md`). Phase 10 ML: no-go (`docs/ML_RESEARCH.md`). News: inconclusive
-(`docs/NEWS_RESEARCH.md`).
+Results to remember: `rules-v2` has shown **no edge**. Locked test (2026-11-30, `docs/PAPER_TRADING.md`):
+1h failed on all three markets, 1d had too few trades; the `rules-v2` locks are now **used**. Phase 9b
+scalping: no-go (`docs/SCALPING_RESEARCH.md`). Phase 10 ML: no-go (`docs/ML_RESEARCH.md`; its own locks are
+unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## Last completed
 
@@ -66,7 +67,7 @@ Results to remember: `rules-v2` does not beat buy-and-hold on tuning (Phase 9). 
 
 ## In progress
 
-AITP-94: pass rules written and committed; the one-time locked test is next.
+AITP-94 done: locked test judged once, no series passed. Next: AITP-95 (paper account records).
 Phase 11 and the AITP-93 fix are merged (PRs #23, #24). Nothing in the AI layer has been called live
 (no key yet); Finnhub and Voyage are also untested live.
 
@@ -134,4 +135,5 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
 | 2026-11-23 | laptop | GitHub repo created; Notion phases/tickets DBs + 35 tickets; PLAN.md; working mode → Claude implements, owner reviews PRs |
 | 2026-11-28 | laptop | Phase 11 (AITP-87 … 92): news, spend-capped AI, explanations, news evaluation (inconclusive); review fixes |
 | 2026-11-30 | laptop | AITP-93: production Compose passes the risk settings |
+| 2026-11-30 | laptop | Phase 12a started; AITP-94: swing locked test judged once, no pass |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |

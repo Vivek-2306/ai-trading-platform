@@ -53,6 +53,33 @@ again on longer data; such a run is extra information and never replaces the fir
   exactly. The test uses today's code, which matches what live signals do.
 - Other simplifications are listed in `BACKTESTING.md`.
 
+### Result (judged once on 2026-11-30)
+
+**No series passed.** The three 1h series failed and the three 1d series had too few trades. Rules were
+committed first (`1d5c487`). All six stored runs reproduce exactly (`python -m app.backtest rerun <id>`).
+Run ids belong to the owner's local database.
+
+| Series | Period from | Trades | Win rate | Return | Buy-and-hold | Profit factor | Worst fall (rules / hold) | Verdict | Run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BTC 1h | 2026-02-05 | 133 | 33% | -5.56% | -15.21% | 0.70 | 6.2% / 36.0% | **Fail** | 239 |
+| ETH 1h | 2026-02-05 | 127 | 32% | -5.78% | -19.80% | 0.73 | 6.4% / 43.9% | **Fail** | 245 |
+| PAXG 1h | 2026-02-05 | 129 | 20% | -7.96% | -25.92% | 0.42 | 9.0% / 37.7% | **Fail** | 251 |
+| BTC 1d | 2025-09-12 | 8 | 13% | -2.34% | -48.40% | 0.29 | 2.8% / 52.9% | Too few trades | 242 |
+| ETH 1d | 2025-09-12 | 6 | 17% | -1.54% | -64.93% | 0.38 | 2.7% / 66.8% | Too few trades | 248 |
+| PAXG 1d | 2025-09-12 | 5 | 60% | +1.67% | +0.93% | 2.51 | 1.3% / 36.1% | Too few trades | 254 |
+
+How to read it:
+
+- **Beating buy-and-hold here is not an edge.** The 1h series lost money and met only the benchmark rule.
+  Markets fell, and the rules were in the market only about 20% to 25% of the time with small positions,
+  while buy-and-hold was fully invested.
+- **The 1h loss is not only fees.** Before fees (slippage still included) all three were already below zero:
+  about -4 (BTC), -8 (ETH) and -30 (PAXG) per 1000, plus about 50 in fees each.
+- **PAXG 1d proves nothing:** five trades.
+- This agrees with the tuning result: `rules-v2` has shown no edge. The locked periods are now used, so a
+  changed set of rules cannot be judged on them.
+- The paper test below therefore tests **rules that have not passed**.
+
 ## Part 2: the forward (paper) test
 
 The locked test result does not stop this: paper trading risks no money. If the locked test did not
