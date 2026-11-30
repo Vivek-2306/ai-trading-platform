@@ -70,7 +70,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-Phase 14: AITP-108 done (old article text is removed after 180 days). Next AITP-109.
+Phase 14: AITP-108 and 109 done (removal of old text, news API). Next AITP-110.
 
 Still true from earlier phases: Telegram delivery, the AI layer (no key yet), Finnhub and Voyage have
 not been called live.

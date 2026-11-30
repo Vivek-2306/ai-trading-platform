@@ -7,6 +7,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -16,7 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.data.base import Base
@@ -38,6 +39,20 @@ class NewsItem(Base):
             "first_seen_at",
             postgresql_where=text("text_removed_at IS NULL"),
         ),
+        Index(
+            "ix_news_items_newest",
+            "published_at",
+            "id",
+            postgresql_where=text("text_removed_at IS NULL"),
+        ),
+        Index(
+            "ix_news_items_source_newest",
+            "source",
+            "published_at",
+            "id",
+            postgresql_where=text("text_removed_at IS NULL"),
+        ),
+        Index("ix_news_items_search", "search", postgresql_using="gin"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -54,6 +69,12 @@ class NewsItem(Base):
     # Set when the title, summary and link were removed. The rest stays, and `dedup_key` stops
     # the article from being stored again.
     text_removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # For keyword search. Deferred: only the database needs to read it.
+    search: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english'::regconfig, title || ' ' || summary)", persisted=True),
+        deferred=True,
+    )
 
 
 class NewsScore(Base):
@@ -69,6 +90,7 @@ class NewsScore(Base):
         ),
         CheckConstraint("sentiment BETWEEN -1 AND 1", name="sentiment_in_range"),
         CheckConstraint("relevance BETWEEN 0 AND 1", name="relevance_in_range"),
+        Index("ix_news_scores_search", "search", postgresql_using="gin"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -82,6 +104,11 @@ class NewsScore(Base):
     assets: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")  # BTC, ETH, GOLD
     # The AI's short summary of the article. Article text, so it is removed with the rest.
     summary: Mapped[str] = mapped_column(Text, server_default="")
+    search: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english'::regconfig, summary)", persisted=True),
+        deferred=True,
+    )
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 

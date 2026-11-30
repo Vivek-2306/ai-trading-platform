@@ -386,6 +386,82 @@
       ]
     },
     {
+      "name": "news",
+      "item": [
+        {
+          "name": "List news",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/news",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news"
+              ],
+              "variable": []
+            },
+            "description": "List news\n\nNewest first, from the database. Filtering by asset shows rated articles only. News\nolder than the retention period has no text any more and is not listed.\n\nDocumented responses: 200, 422"
+          }
+        },
+        {
+          "name": "List news sources",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/news/sources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "sources"
+              ],
+              "variable": []
+            },
+            "description": "List news sources\n\nSources that have news to show, for the source filter.\n\nDocumented responses: 200"
+          }
+        }
+      ]
+    },
+    {
       "name": "paper",
       "item": [
         {

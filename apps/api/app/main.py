@@ -12,7 +12,18 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import auth, backtests, data, health, paper, risk, signals, stream, users
+from app.api import (
+    auth,
+    backtests,
+    data,
+    health,
+    news,
+    paper,
+    risk,
+    signals,
+    stream,
+    users,
+)
 from app.api.errors import register_error_handlers
 from app.api.middleware import RequestContextMiddleware
 from app.api.security import require
@@ -89,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(data.router, dependencies=market)
     app.include_router(stream.router, dependencies=market)
     app.include_router(signals.router, dependencies=market)
+    app.include_router(news.router, dependencies=market)
     app.include_router(backtests.router, dependencies=market)
     app.include_router(risk.router)  # each route states its own permission
     app.include_router(paper.router, dependencies=[Depends(require(Permission.PORTFOLIO_READ))])

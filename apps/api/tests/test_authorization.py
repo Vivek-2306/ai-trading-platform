@@ -39,6 +39,8 @@ RULES: dict[tuple[str, str], Permission | str | None] = {
     ("POST", "/users"): Permission.USERS_MANAGE,
     ("PATCH", "/users/{username}"): Permission.USERS_MANAGE,
     ("POST", "/users/{username}/reset-password"): Permission.USERS_MANAGE,
+    ("GET", "/news"): MARKET,
+    ("GET", "/news/sources"): MARKET,
     ("GET", "/data/quality"): MARKET,
     ("GET", "/data/instruments"): MARKET,
     ("GET", "/data/candles"): MARKET,

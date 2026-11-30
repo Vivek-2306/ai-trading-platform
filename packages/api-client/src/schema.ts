@@ -241,6 +241,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List news
+         * @description Newest first, from the database. Filtering by asset shows rated articles only. News
+         *     older than the retention period has no text any more and is not listed.
+         */
+        get: operations["list_news_news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/news/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List news sources
+         * @description Sources that have news to show, for the source filter.
+         */
+        get: operations["list_sources_news_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/paper/results": {
         parameters: {
             query?: never;
@@ -774,6 +815,42 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** NewsOut */
+        NewsOut: {
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            rating: components["schemas"]["RatingOut"] | null;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+            /**
+             * Text By
+             * @enum {string}
+             */
+            text_by: "ai" | "publisher" | "none";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** NewsPage */
+        NewsPage: {
+            /** Items */
+            items: components["schemas"]["NewsOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** PaperResults */
         PaperResults: {
             /**
@@ -946,6 +1023,18 @@ export interface components {
             instruments: components["schemas"]["InstrumentQuality"][];
             /** Ok */
             ok: boolean;
+        };
+        /**
+         * RatingOut
+         * @description The AI's reading of an article. An opinion, not a signal.
+         */
+        RatingOut: {
+            /** Assets */
+            assets: string[];
+            /** Relevance */
+            relevance: number;
+            /** Sentiment */
+            sentiment: number;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -1613,6 +1702,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+        };
+    };
+    list_news_news_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                asset?: ("BTC" | "ETH" | "GOLD") | null;
+                source?: string | null;
+                q?: string | null;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPage"];
+                };
+            };
+            /** @description Invalid filter or page */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_sources_news_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };

@@ -18,6 +18,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Fixes from the pre-release review: viewers now get only listed-safe backtest fields (the first version leaked money amounts and the run's capital); a crafted `next` link can no longer redirect to another site after sign-in; password changes, resets, disables and sign-ins lock the account so they cannot undo each other; one address can no longer use up a username's attempt limit; a failed sign-in records a name only if the account exists; and the tunnel's web server listens on this computer only (AITP-107).
 - Fixes from the second review: viewers no longer get a backtest's configuration hash (the capital could be guessed back from it) and get percentages with two decimals; nothing typed at sign-in can block somebody's password change (AITP-107).
 - Article text (title, summary, link, AI summary, embeddings and the headline copies in signal explanations) is removed 180 days after the article was first seen (`NEWS_TEXT_RETENTION_DAYS`, daily job, migration `0017`). This cannot be undone. Dates, source, ratings, assets and the duplicate-check key stay, so a removed article is not stored again; database backups are not changed (AITP-108).
+- News API: `GET /news` (newest first, one page at a time, filters by asset and source, keyword search) and `GET /news/sources`, for every signed-in role, read from the database only (migration `0018` adds search and newest-first indexes) (AITP-109).
 
 ## [0.2.0] - 2026-11-30
 
