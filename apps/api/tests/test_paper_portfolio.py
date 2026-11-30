@@ -36,7 +36,18 @@ def holding(
     ts = NOW - timedelta(hours=hours_ago)
     order = PaperOrder(id=n, created_at=ts, instrument_id=n, timeframe="1h")
     entry = PaperFill(order_id=n, kind="entry", ts=ts) if filled and not cancelled else None
-    closed = None if pnl is None else PaperFill(order_id=n, kind="exit", ts=ts, pnl=D(pnl))
+    # As the engine stores it: `ts` is the candle's open, `known_at` its close an hour later.
+    closed = (
+        None
+        if pnl is None
+        else PaperFill(
+            order_id=n,
+            kind="exit",
+            ts=ts - timedelta(hours=1),
+            pnl=D(pnl),
+            details={"known_at": ts.isoformat()},
+        )
+    )
     return Holding(order, entry, closed, cancelled)
 
 
@@ -76,6 +87,16 @@ def test_an_empty_account_allows_a_buy() -> None:
 )
 def test_each_limit_blocks_a_buy(account: list[Holding], code: str) -> None:
     assert vetoes(account) == [code]
+
+
+def test_a_daily_candle_loss_counts_on_the_day_it_became_known() -> None:
+    midnight = NOW.replace(hour=0)
+    lost = holding(1, hours_ago=36, pnl="-25")
+    assert lost.exit is not None
+    lost.exit.ts = midnight - timedelta(days=1)
+    lost.exit.details = {"known_at": midnight.isoformat()}
+
+    assert vetoes([lost]) == ["daily_loss_limit"]
 
 
 @pytest.mark.parametrize(

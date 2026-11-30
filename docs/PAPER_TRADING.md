@@ -85,7 +85,8 @@ How to read it:
 The locked test result does not stop this: paper trading risks no money. If the locked test did not
 pass, the forward test is of rules that have not passed, and every report must say so.
 
-**Frozen for the whole test:** the strategy fingerprint, the costs (0.10% fee per fill, 5 bps
+**Frozen for the whole test:** the strategy fingerprint, a second fingerprint of the paper account and
+live signal code (so even a bug fix there stops new trades until a new test is started), the costs (0.10% fee per fill, 5 bps
 slippage on market fills), and the starting capital and risk limits (read from the local settings
 when the test starts and stored with it; they are never committed here). While the running settings
 or code differ from the frozen ones, no new trade opens (open ones are still managed to their exit).
@@ -100,6 +101,9 @@ would flatter the results. A paper BUY (and a SELL exit) instead fills at the op
 **Account:** one shared paper account for all six series. At most one open position per series, and
 `RISK_MAX_OPEN_POSITIONS` caps the total. This differs from backtests, where each series has its own
 capital.
+
+The verdict, the benchmark and the downtime report below are **not built yet** (Phase 12b, AITP-98).
+The rules are fixed now so they cannot be shaped by results.
 
 **Pass rules**, over the whole account:
 
@@ -126,15 +130,25 @@ The `run_paper` job runs every 5 minutes, and once after each new signal (`app/e
 | New BUY | Only a risk-assessed BUY on the six series, made after the test started. One order per signal, ever. |
 | Late | **Missed** if the signal was made over 60 minutes after its candle closed, or the account saw it over 15 minutes after it was made. |
 | Not allowed | **Skipped** if the settings or code differ, the kill switch is on, the series already has a position, or the position limit is reached. |
-| Entry | First 1-minute open within 15 minutes after the order. If that price is not stored within 2 hours, the order is **cancelled**. Stop, target and size are re-planned from the fill price. Cash cannot go below zero. |
+| Entry | First 1-minute open within 15 minutes after the order. If that price is not stored within 2 hours, or the kill switch is on or the settings or code differ when it would fill, the order is **cancelled**. Stop, target and size are re-planned from the fill price. Cash cannot go below zero. |
 | Stop and target | As in the backtest. From the entry it reads 1-minute candles to the next hour, then (for 1d) 1-hour candles to the next day, then the series' own candles. Prices from before the entry are never used. |
-| SELL | Fills at the first 1-minute open after the SELL signal is made. If 1-minute data is missing for 2 hours, at the next 1-hour open. |
+| SELL | Fills at the first 1-minute open after the SELL signal is made. If 1-minute data is missing for 2 hours, at the next 1-hour open. While the price is unknown, nothing after the SELL can close the position. |
 | Downtime | Exits are worked out afterwards from stored candles. A missing candle makes it wait for the gap to be filled. |
+| Never-published candle | If a candle is still missing 24 hours after it should have closed and later ones are stored, it is skipped, as a backtest does, and the skip is recorded on the exit. (BTC, ETH and PAXG 1h history has one such hole, in March 2023.) A very long outage that the update job has not refilled yet would be treated the same way. |
+| Loss limits | A loss counts from when the market showed it: the close of the candle that hit the stop. |
+| Ending a test | Orders still waiting are cancelled. Open positions are still followed to their exit. |
 
 A backtest uses one separate account per series; here all six share cash and the position limit, and
 sizing uses starting capital plus realised results (open positions are not marked to market for sizing).
-If 1-minute candles are missing within the entry hour (the price stream was down), a stop or target
-touched only in that gap can be missed.
+Missing 1-minute candles (the price stream was down, or no trade happened in that minute):
+
+- Entry hour: if the 1-hour candle reached the stop, no stored minute shows when, and minutes after the
+  entry are missing, it counts as a stop (the cautious choice). A target seen only in missing minutes
+  is not counted.
+- The hour a SELL fills in: a stop or target touched only in missing minutes before the SELL is missed.
+
+A 1d position's stop after its first day is seen only when the day's candle closes. Until then it still
+uses a position slot and cash, and the loss limits cannot see the loss.
 
 ## Running a paper test
 

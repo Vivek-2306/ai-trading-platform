@@ -47,6 +47,7 @@ def upgrade() -> None:
         sa.Column("slippage_bps", sa.Numeric(8, 4), nullable=False),
         sa.Column("rule_version", sa.String(length=32), nullable=False),
         sa.Column("strategy_fingerprint", sa.String(length=16), nullable=False),
+        sa.Column("engine_fingerprint", sa.String(length=16), nullable=False),
         _time("ended_at", nullable=True),
         sa.Column("end_reason", sa.Text(), nullable=True),
         sa.CheckConstraint("capital > 0", name="ck_paper_tests_capital_positive"),

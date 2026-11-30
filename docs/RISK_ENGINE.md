@@ -39,7 +39,8 @@ be vetoed) and a per-trade risk above the daily loss limit.
 3. **Limits:** no new BUY when the open-position limit is reached, today's realised losses reached
    the daily loss limit, the daily trade cap is used up, or trading is paused after a run of losses.
    The inputs come from the running paper test (`app/execution/portfolio.py`; days are UTC, and an
-   order waiting for its price counts). **With no paper test running there is no position data, so
+   order waiting for its price counts; a loss counts from the close of the candle that showed it, so a
+   1d position's stop may only reach the limits when the day ends). **With no paper test running there is no position data, so
    these four cannot trigger** (stored as `portfolio_tracked: false`, and the web page says so).
    They describe the paper account, not any real broker account. A signal's size is still worked
    out from the full configured capital; the paper account sizes again from its own equity and cash.

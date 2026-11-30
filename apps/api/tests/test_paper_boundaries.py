@@ -6,7 +6,13 @@ from pathlib import Path
 
 from app.backtest.identity import strategy_fingerprint
 from app.data.models import PaperTest
-from app.execution.account import FEE_PCT, SLIPPAGE_BPS, differences, limits_record
+from app.execution.account import (
+    FEE_PCT,
+    SLIPPAGE_BPS,
+    differences,
+    engine_fingerprint,
+    limits_record,
+)
 from app.risk.limits import RiskLimits
 from app.signals.rules import RULE_VERSION
 
@@ -88,6 +94,7 @@ def _test_row(limits: RiskLimits) -> PaperTest:
         slippage_bps=SLIPPAGE_BPS,
         rule_version=RULE_VERSION,
         strategy_fingerprint=strategy_fingerprint(),
+        engine_fingerprint=engine_fingerprint(),
     )
 
 
@@ -104,8 +111,14 @@ def test_every_frozen_setting_is_checked() -> None:
     assert differences(test, _limits(max_open_positions=5)) == ["max_open_positions"]
     test.strategy_fingerprint = "0" * 16
     test.rule_version = "rules-v1"
+    test.engine_fingerprint = "0" * 16
     test.fee_pct = Decimal("0")
-    assert differences(test, _limits()) == ["rule_version", "strategy_code", "costs"]
+    assert differences(test, _limits()) == [
+        "rule_version",
+        "strategy_code",
+        "engine_code",
+        "costs",
+    ]
 
 
 def test_the_admin_token_is_never_stored() -> None:

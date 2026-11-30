@@ -1,7 +1,7 @@
 """The paper fill logic on hand-built candles, and its agreement with the backtest."""
 
 from collections.abc import Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -31,6 +31,8 @@ def look(
     minutes: Sequence[RawCandle] = (),
     length: timedelta = HOUR,
     sell: RawCandle | None = None,
+    pending: datetime | None = None,
+    now: datetime = T0 + timedelta(days=400),
 ) -> Exit | None:
     return find_exit(
         POSITION,
@@ -42,7 +44,8 @@ def look(
             list(minutes),
         ),
         sell=sell,
-        now=LATER,
+        sell_pending_since=pending,
+        now=now,
         **COSTS,
     )
 
@@ -84,8 +87,10 @@ def test_exits_match_the_backtest_on_the_same_candles(
         HOUR,
         Prices(stored, stored, []),
         sell=sell,
+        sell_pending_since=None,
         now=LATER,
-        **COSTS,
+        fee_pct=COSTS["fee_pct"],
+        slippage_bps=COSTS["slippage_bps"],
     )
 
     assert found is not None
@@ -118,17 +123,93 @@ def test_a_stop_inside_the_entry_hour_is_found_in_the_minutes() -> None:
 
 def test_it_does_not_move_past_the_entry_hour_until_the_hour_is_stored() -> None:
     # The next hour would stop it out, but the entry hour is not complete yet.
-    waiting = look(11 * MINUTE, hours=[candle(HOUR, low="90")], own=[candle(HOUR, low="90")])
+    waiting = look(
+        11 * MINUTE,
+        hours=[candle(HOUR, low="90")],
+        own=[candle(HOUR, low="90")],
+        now=T0 + 3 * HOUR,
+    )
 
     assert waiting is None
 
 
-def test_a_missing_candle_stops_the_walk_instead_of_skipping_it() -> None:
+def test_a_missing_candle_stops_the_walk_while_it_may_still_arrive() -> None:
+    stored = [candle(timedelta(0)), candle(2 * HOUR, low="90")]
+    soon = T0 + 3 * HOUR
+
+    # The 01:00 candle could have hit the target, so nothing after it is read yet.
+    assert look(timedelta(0), own=stored, now=soon) is None
+    filled = look(timedelta(0), own=[*stored, candle(HOUR, high="107")], now=soon)
+    assert filled is not None and (filled.reason, filled.ts) == ("target", T0 + HOUR)
+
+
+def test_a_candle_never_published_is_skipped_after_a_day_and_recorded() -> None:
     stored = [candle(timedelta(0)), candle(2 * HOUR, low="90")]
 
-    assert look(timedelta(0), own=stored) is None  # the 01:00 candle could have hit the target
-    filled = look(timedelta(0), own=[*stored, candle(HOUR, high="107")])
-    assert filled is not None and (filled.reason, filled.ts) == ("target", T0 + HOUR)
+    found = look(timedelta(0), own=stored, now=T0 + 26 * HOUR)
+
+    assert found is not None and (found.reason, found.ts) == ("stop", T0 + 2 * HOUR)
+    assert found.gaps_skipped == (T0 + HOUR,)
+    # With nothing stored after it, it is not a gap: the data is just not there yet.
+    assert look(timedelta(0), own=[candle(timedelta(0))], now=LATER) is None
+
+
+def test_an_exit_is_known_when_its_candle_closes_not_when_it_opens() -> None:
+    hourly = look(timedelta(0), own=[candle(timedelta(0), low="90")])
+    minute = look(11 * MINUTE, minutes=[candle(11 * MINUTE, low="90")])
+
+    assert hourly is not None and hourly.known_at == T0 + HOUR
+    assert minute is not None and minute.known_at == T0 + 12 * MINUTE
+
+
+@pytest.mark.parametrize(
+    ("hour_low", "stored", "stopped"),
+    [
+        ("90", range(0, 60), False),  # impossible in real data, but every minute is accounted for
+        ("90", range(0, 11), True),  # nothing after the entry is stored: cannot rule it out
+        ("98", range(0, 11), False),  # the hour never reached the stop
+    ],
+)
+def test_a_stop_hidden_in_missing_minutes_is_not_ignored(
+    hour_low: str, stored: range, stopped: bool
+) -> None:
+    found = look(
+        11 * MINUTE,
+        own=[candle(timedelta(0), low=hour_low), candle(HOUR, high="107")],
+        minutes=[candle(m * MINUTE) for m in stored],
+    )
+
+    assert found is not None
+    assert (found.reason == "stop") is stopped
+
+
+def test_a_touch_before_the_entry_explains_the_hours_low() -> None:
+    found = look(
+        11 * MINUTE,
+        own=[candle(timedelta(0), low="90"), candle(HOUR, high="107")],
+        minutes=[candle(5 * MINUTE, low="90"), candle(11 * MINUTE)],
+    )
+
+    assert found is not None and found.reason == "target"
+
+
+def test_the_entry_hour_waits_for_late_minutes_before_moving_on() -> None:
+    stored = [candle(timedelta(0)), candle(HOUR, high="107")]
+    minutes = [candle(m * MINUTE) for m in range(11, 60)]
+
+    assert look(11 * MINUTE, own=stored, minutes=minutes, now=T0 + HOUR + 5 * MINUTE) is None
+    assert look(11 * MINUTE, own=stored, minutes=minutes, now=T0 + 2 * HOUR) is not None
+
+
+def test_nothing_after_a_pending_sell_closes_the_position() -> None:
+    stored = [candle(timedelta(0)), candle(HOUR), candle(2 * HOUR, high="200")]
+    pending = T0 + HOUR + 10 * MINUTE
+
+    waiting = look(timedelta(0), own=stored, pending=pending)
+    before = look(timedelta(0), own=[candle(timedelta(0), low="90"), *stored[1:]], pending=pending)
+
+    assert waiting is None
+    assert before is not None and before.reason == "stop"  # a stop before the SELL still counts
 
 
 def test_a_daily_position_walks_minutes_then_hours_then_days() -> None:

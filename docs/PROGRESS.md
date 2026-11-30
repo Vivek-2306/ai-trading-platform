@@ -67,7 +67,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-94 done: locked test judged once, no series passed. AITP-95 (records), AITP-96 (engine) and AITP-97 (risk veto) done. Next: self-review and the 12a PR.
+AITP-94 done: locked test judged once, no series passed. AITP-95 (records), AITP-96 (engine) and AITP-97 (risk veto) done; self-review findings fixed. Next: the 12a PR.
 No paper test has been started; the owner starts it (`python -m app.execution start`).
 Phase 11 and the AITP-93 fix are merged (PRs #23, #24). Nothing in the AI layer has been called live
 (no key yet); Finnhub and Voyage are also untested live.
@@ -110,6 +110,9 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
   signal was stored leaves that signal's inputs slightly out of step (rare; the close is stored for comparison);
   `GET /signals` orders by recorded id, not candle time; rules-v1 thresholds are untested guesses until Phase 9
   backtests measure them; a long uptrend often reads as NO TRADE because RSI/Bollinger rules disagree with trend.
+
+- Phase 12a limitations: see `docs/PAPER_TRADING.md` (missing 1m candles, 1d stop seen only at the day's close, a
+  candle missing for 24 hours is skipped). The report and verdict code is Phase 12b.
 
 - Phase 7b limitations (deliberate, to revisit): quiet minutes on thin symbols (e.g. PAXG) have no 1m candle
   at all (Binance sends none), so the gap check reports them and the healer refetches them every 5 minutes;

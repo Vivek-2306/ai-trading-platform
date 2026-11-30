@@ -24,7 +24,7 @@ from app.data.models import (
     SignalAction,
     Timeframe,
 )
-from app.execution.account import active_test, differences
+from app.execution.account import PAPER_LOCK_KEY, active_test, differences
 from app.execution.fills import HOUR, Entry, Prices, find_exit, floor_time, plan_entry
 from app.execution.portfolio import Holding, holdings, state_from
 from app.risk.killswitch import kill_switch_state
@@ -33,7 +33,6 @@ from app.risk.plan import Veto
 
 logger = get_logger(__name__)
 
-_LOCK_KEY = 7_311_002  # one paper step at a time
 # The six series of the forward test (docs/PAPER_TRADING.md).
 SYMBOLS = ("BTC/USDT", "ETH/USDT", "PAXG/USDT")
 VENUE = "binance"
@@ -78,13 +77,14 @@ async def _first_minute(
     return found[0] if found else None
 
 
-async def _sell_price(
+async def _sell(
     session: AsyncSession, holding: Holding, rule_version: str, now: datetime
-) -> RawCandle | None:
-    """Where the first SELL signal after the order fills, if there is one and its price is in."""
-    sell = (
+) -> tuple[datetime | None, RawCandle | None]:
+    """The first SELL signal after the order: when it was made, and where it fills if that
+    price is stored. Both None without a SELL."""
+    made_at = (
         await session.execute(
-            select(Signal)
+            select(Signal.created_at)
             .where(
                 Signal.instrument_id == holding.order.instrument_id,
                 Signal.timeframe == holding.order.timeframe,
@@ -96,15 +96,15 @@ async def _sell_price(
             .limit(1)
         )
     ).scalar_one_or_none()
-    if sell is None:
-        return None
+    if made_at is None:
+        return None, None
     instrument_id = holding.order.instrument_id
-    minute = await _first_minute(session, instrument_id, sell.created_at, MAX_FILL_WAIT)
-    if minute is None and now - sell.created_at > PRICE_PATIENCE:
+    price = await _first_minute(session, instrument_id, made_at, MAX_FILL_WAIT)
+    if price is None and now - made_at > PRICE_PATIENCE:
         # No 1m data (the stream was off): an exit must still happen, at the next hour's open.
-        later = await _candles(session, instrument_id, "1h", sell.created_at, limit=1)
-        minute = later[0] if later else None
-    return minute
+        later = await _candles(session, instrument_id, "1h", made_at, limit=1)
+        price = later[0] if later else None
+    return made_at, price
 
 
 def _as_entry(fill: PaperFill) -> Entry:
@@ -122,12 +122,13 @@ async def _close_positions(
         order, entry_ts = holding.order, holding.entry.ts
         timeframe = Timeframe(order.timeframe)
         length = timedelta(seconds=timeframe.seconds)
-        sell = await _sell_price(session, holding, test.rule_version, now)
+        sell_made_at, sell = await _sell(session, holding, test.rule_version, now)
         start = floor_time(entry_ts, length)
         minutes: list[RawCandle] = []
         hours_to_read = {floor_time(entry_ts, HOUR)}
-        if sell is not None:
-            hours_to_read.add(floor_time(sell.ts, HOUR))
+        stops_at = sell.ts if sell is not None else sell_made_at
+        if stops_at is not None:
+            hours_to_read.add(floor_time(stops_at, HOUR))
         for hour in sorted(hours_to_read):
             minutes += await _candles(session, order.instrument_id, "1m", hour, hour + HOUR)
         own = await _candles(session, order.instrument_id, timeframe.value, start)
@@ -142,6 +143,7 @@ async def _close_positions(
             length,
             Prices({c.ts: c for c in own}, {c.ts: c for c in hours}, minutes),
             sell=sell,
+            sell_pending_since=sell_made_at if sell is None else None,
             now=now,
             fee_pct=test.fee_pct,
             slippage_bps=test.slippage_bps,
@@ -158,6 +160,10 @@ async def _close_positions(
                 fee=found.fee,
                 pnl=found.pnl,
                 reason=found.reason,
+                details={
+                    "known_at": found.known_at.isoformat(),
+                    "gaps_skipped": [gap.isoformat() for gap in found.gaps_skipped],
+                },
                 created_at=now,
             )
         )
@@ -166,9 +172,30 @@ async def _close_positions(
         logger.info("paper_position_closed", order_id=order.id, reason=found.reason)
 
 
+async def _cancel_waiting(
+    session: AsyncSession, test: PaperTest, reason: str, now: datetime, done: Counter[str]
+) -> None:
+    for holding in await holdings(session, test.id):
+        if holding.entry is None and holding.live:
+            await _cancel(session, holding.order, now, reason, done)
+
+
+async def _blocker(session: AsyncSession, test: PaperTest, limits: RiskLimits) -> str | None:
+    """Why no trade may open right now, if anything does."""
+    if differences(test, limits):
+        return "settings_differ"
+    if (await kill_switch_state(session)).active:
+        return "kill_switch"
+    return None
+
+
 async def _fill_orders(
     session: AsyncSession, test: PaperTest, limits: RiskLimits, now: datetime, done: Counter[str]
 ) -> None:
+    # An order accepted earlier must not open once trading is no longer allowed.
+    if blocker := await _blocker(session, test, limits):
+        await _cancel_waiting(session, test, blocker, now, done)
+        return
     for holding in await holdings(session, test.id):
         if holding.entry is not None or not holding.live:
             continue
@@ -332,7 +359,7 @@ async def paper_step(
     """Advance the paper account. Returns what it did."""
     done: Counter[str] = Counter()
     async with sessions() as session:
-        await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _LOCK_KEY})
+        await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": PAPER_LOCK_KEY})
         now = now or datetime.now(UTC)
         running = await active_test(session)
         # Positions of an ended test are still followed to their exit; only the running test
@@ -340,6 +367,8 @@ async def paper_step(
         tests = (await session.execute(select(PaperTest).order_by(PaperTest.id))).scalars()
         for test in list(tests):
             await _close_positions(session, test, now, done)
+            if test.ended_at is not None:
+                await _cancel_waiting(session, test, "test_ended", now, done)
         if running is not None:
             await _fill_orders(session, running, limits, now, done)
             await _close_positions(session, running, now, done)

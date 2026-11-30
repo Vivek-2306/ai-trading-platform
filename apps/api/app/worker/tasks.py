@@ -139,6 +139,8 @@ async def _run_signals() -> dict[str, str]:
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     out: dict[str, str] = {}
     try:
+        # Bring the paper account up to date first: the risk check reads its losses.
+        await _safe_paper_step(sessions)
         for spec in default_universe(twelve_data_enabled=settings.twelve_data_api_key is not None):
             for timeframe in SIGNAL_TIMEFRAMES:
                 key = f"{spec.venue}:{spec.symbol}:{timeframe.value}"

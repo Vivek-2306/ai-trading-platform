@@ -24,6 +24,7 @@ from app.data.universe import InstrumentSpec
 from app.execution.account import active_test, end_test, start_test
 from app.execution.engine import SYMBOLS, paper_step
 from app.execution.portfolio import portfolio_state
+from app.risk.killswitch import set_kill_switch
 from app.risk.limits import RiskLimits
 from app.signals.rules import RULE_VERSION, Decision, Reason
 from app.signals.runner import run_signal
@@ -172,9 +173,19 @@ def test_late_signals_limits_and_changed_settings_open_nothing(postgres_url: str
             await world.signal("BTC/USDT", hour + 3 * HOUR, now)
             await world.signal("ETH/USDT", hour + 3 * HOUR, now)
             await world.step(now)
-            later = now + HOUR
-            await world.signal("PAXG/USDT", hour + 4 * HOUR, later)
+            # No 1m price ever arrives for the accepted order: it is cancelled, not invented.
+            assert await world.step(now + timedelta(hours=3)) == {"cancelled": 1}
+            assert [(f.kind, f.reason) for f in await world.fills()] == [("cancel", "no_price")]
+
+            later = now + 4 * HOUR
+            await world.signal("PAXG/USDT", hour + 7 * HOUR, later)
             await world.step(later, RiskLimits(_env_file=None, max_open_positions=2))
+            # The same series twice: the second BUY is skipped while the first is live.
+            again = now + 6 * HOUR
+            await world.signal("ETH/USDT", hour + 9 * HOUR, again)
+            await world.step(again)
+            await world.signal("ETH/USDT", hour + 10 * HOUR, again + HOUR)
+            await world.step(again + HOUR)
 
             assert await world.orders() == [
                 ("missed", "signal_late"),
@@ -182,10 +193,9 @@ def test_late_signals_limits_and_changed_settings_open_nothing(postgres_url: str
                 ("accepted", ""),
                 ("skipped", "max_open_positions"),
                 ("skipped", "settings_differ"),
+                ("accepted", ""),
+                ("skipped", "series_open"),
             ]
-            # No 1m price ever arrives for the accepted order: it is cancelled, not invented.
-            assert await world.step(now + timedelta(hours=3)) == {"cancelled": 1}
-            assert [f.kind for f in await world.fills()] == ["cancel"]
 
     asyncio.run(go())
 
@@ -254,5 +264,101 @@ def test_signals_are_checked_against_the_paper_account(
                 ).scalar_one()
             assert stored.risk["portfolio_tracked"] is True
             assert [v["code"] for v in stored.risk["vetoes"]] == ["max_open_positions"]
+
+    asyncio.run(go())
+
+
+def test_a_sell_waiting_for_its_price_stops_later_candles_from_closing_the_trade(
+    postgres_url: str,
+) -> None:
+    _migrate(postgres_url)
+    hour = datetime(2035, 2, 1, 10, tzinfo=UTC)
+
+    async def go() -> None:
+        async with World(postgres_url, hour) as world:
+            await world.signal("BTC/USDT", hour - HOUR, hour + 10 * MINUTE)
+            await world.step(hour + 10 * MINUTE)
+            await world.candles("BTC/USDT", Timeframe.M1, _bar(hour + 11 * MINUTE))
+            await world.step(hour + 13 * MINUTE)
+            # SELL at 11:10 while the 1m stream is down; then a candle spikes through the target.
+            await world.signal("BTC/USDT", hour, hour + HOUR + 10 * MINUTE, action="SELL")
+            await world.candles(
+                "BTC/USDT",
+                Timeframe.H1,
+                _bar(hour),
+                _bar(hour + HOUR),
+                _bar(hour + 2 * HOUR, high="200"),
+            )
+
+            assert await world.step(hour + 3 * HOUR + 2 * MINUTE) == {}  # still waiting
+            assert await world.step(hour + 3 * HOUR + 20 * MINUTE) == {"closed": 1}
+            exit_ = (await world.fills())[1]
+            assert (exit_.reason, exit_.ts) == ("signal", hour + 2 * HOUR)
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("cause", ["kill_switch", "settings_differ"])
+def test_an_accepted_order_is_not_filled_once_trading_is_no_longer_allowed(
+    postgres_url: str, cause: str
+) -> None:
+    _migrate(postgres_url)
+    hour = datetime(2036 if cause == "kill_switch" else 2037, 4, 1, 10, tzinfo=UTC)
+
+    async def go() -> None:
+        async with World(postgres_url, hour) as world:
+            await world.signal("BTC/USDT", hour - HOUR, hour + 10 * MINUTE)
+            await world.step(hour + 10 * MINUTE)
+            await world.candles("BTC/USDT", Timeframe.M1, _bar(hour + 11 * MINUTE))
+            limits = None
+            if cause == "kill_switch":
+                async with world.sessions() as session:
+                    await set_kill_switch(session, active=True, actor="test", reason="testing")
+            else:
+                limits = RiskLimits(_env_file=None, risk_per_trade_pct=Decimal("2"))
+            try:
+                assert await world.step(hour + 13 * MINUTE, limits) == {"cancelled": 1}
+                assert [(f.kind, f.reason) for f in await world.fills()] == [("cancel", cause)]
+            finally:
+                async with world.sessions() as session:
+                    await set_kill_switch(session, active=False, actor="test", reason="done")
+
+    asyncio.run(go())
+
+
+def test_a_loss_seen_when_its_candle_closes_starts_the_cooldown_and_an_ended_test_is_tidied(
+    postgres_url: str,
+) -> None:
+    _migrate(postgres_url)
+    hour = datetime(2038, 6, 1, 10, tzinfo=UTC)
+    overrides = {"cooldown_after_losses": 1, "cooldown_minutes": 60}
+
+    async def go() -> None:
+        async with World(postgres_url, hour, **overrides) as world:
+            await world.signal("BTC/USDT", hour - HOUR, hour + 10 * MINUTE)
+            await world.step(hour + 10 * MINUTE)
+            await world.candles("BTC/USDT", Timeframe.M1, _bar(hour + 11 * MINUTE))
+            await world.step(hour + 13 * MINUTE)
+            await world.candles("BTC/USDT", Timeframe.H1, _bar(hour), _bar(hour + HOUR, low="90"))
+            seen = hour + 2 * HOUR + 5 * MINUTE  # the 11:00 candle has just closed
+            assert await world.step(seen) == {"closed": 1}
+            async with world.sessions() as session:
+                state, _ = await portfolio_state(session, world.limits, seen + 5 * MINUTE)
+            assert state.in_cooldown
+
+            # The same series signals again during the pause: skipped.
+            again = hour + 2 * HOUR + 10 * MINUTE
+            await world.signal("BTC/USDT", hour + HOUR, again)
+            await world.step(again)
+            assert (await world.orders())[-1] == ("skipped", "cooldown_after_losses")
+
+            # An order still waiting when the test ends is cancelled, not left forever.
+            later = hour + 5 * HOUR + 10 * MINUTE
+            await world.signal("ETH/USDT", hour + 4 * HOUR, later)
+            await world.step(later)
+            async with world.sessions() as session:
+                await end_test(session, "ending with an order waiting", now=later + MINUTE)
+            assert await world.step(later + 5 * MINUTE) == {"cancelled": 1}
+            assert (await world.fills())[-1].reason == "test_ended"
 
     asyncio.run(go())

@@ -5,10 +5,13 @@ A test freezes the capital, the risk limits, the costs and a fingerprint of the 
 trade opens.
 """
 
+import hashlib
 from datetime import UTC, datetime
 from decimal import Decimal
+from functools import lru_cache
+from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +22,26 @@ from app.risk.limits import RiskLimits
 from app.signals.rules import RULE_VERSION
 
 logger = get_logger(__name__)
+
+PAPER_LOCK_KEY = 7_311_002  # one change to the paper account at a time
+_APP = Path(__file__).resolve().parents[1]
+# The code that decides what a paper trade does, beyond the judged strategy files.
+_ENGINE_FILES = (
+    "execution/account.py",
+    "execution/engine.py",
+    "execution/fills.py",
+    "execution/portfolio.py",
+    "signals/runner.py",
+)
+
+
+@lru_cache
+def engine_fingerprint() -> str:
+    digest = hashlib.sha256()
+    for name in _ENGINE_FILES:
+        digest.update((_APP / name).read_bytes())
+    return digest.hexdigest()[:16]
+
 
 # The same costs as the swing backtests. Fixed for every paper test.
 FEE_PCT = Decimal("0.1")  # per fill, percent of notional
@@ -44,6 +67,8 @@ def differences(test: PaperTest, limits: RiskLimits) -> list[str]:
         changed.append("rule_version")
     if test.strategy_fingerprint != strategy_fingerprint():
         changed.append("strategy_code")
+    if test.engine_fingerprint != engine_fingerprint():
+        changed.append("engine_code")
     if test.fee_pct != FEE_PCT or test.slippage_bps != SLIPPAGE_BPS:
         changed.append("costs")
     return changed
@@ -68,6 +93,7 @@ async def start_test(
         slippage_bps=SLIPPAGE_BPS,
         rule_version=RULE_VERSION,
         strategy_fingerprint=strategy_fingerprint(),
+        engine_fingerprint=engine_fingerprint(),
     )
     session.add(test)
     try:
@@ -83,6 +109,8 @@ async def end_test(session: AsyncSession, reason: str, *, now: datetime | None =
     reason = reason.strip()
     if len(reason) < 3:
         raise PaperError("a reason (at least 3 characters) is required")
+    # Not while a step is running: it could add an order to a test that just ended.
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": PAPER_LOCK_KEY})
     test = await active_test(session)
     if test is None:
         raise PaperError("no paper test is running")

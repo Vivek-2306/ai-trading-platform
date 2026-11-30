@@ -53,6 +53,7 @@ class PaperTest(Base):
     slippage_bps: Mapped[Decimal] = mapped_column(Numeric(8, 4))
     rule_version: Mapped[str] = mapped_column(String(32))
     strategy_fingerprint: Mapped[str] = mapped_column(String(16))
+    engine_fingerprint: Mapped[str] = mapped_column(String(16))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     end_reason: Mapped[str | None] = mapped_column(Text)
 
@@ -87,12 +88,13 @@ class PaperFill(Base):
     __tablename__ = "paper_fills"
     __table_args__ = (
         CheckConstraint("kind IN ('entry', 'exit', 'cancel')", name="kind_known"),
+        # COALESCE: a NULL must fail the check, not slip through it.
         CheckConstraint(
-            "kind = 'cancel' OR (price > 0 AND quantity > 0 AND fee >= 0)", name="fill_has_values"
+            "kind = 'cancel' OR COALESCE(price > 0 AND quantity > 0 AND fee >= 0, false)",
+            name="fill_has_values",
         ),
         CheckConstraint(
-            "kind <> 'entry' OR (stop IS NOT NULL AND target IS NOT NULL "
-            "AND stop < price AND target > price)",
+            "kind <> 'entry' OR COALESCE(stop < price AND target > price, false)",
             name="entry_has_plan",
         ),
         CheckConstraint("kind <> 'exit' OR pnl IS NOT NULL", name="exit_has_pnl"),

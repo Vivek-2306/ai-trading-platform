@@ -60,11 +60,20 @@ async def holdings(session: AsyncSession, test_id: int) -> list[Holding]:
     ]
 
 
+def known_at(fill: PaperFill) -> datetime:
+    """When the market had shown this exit. `ts` is the open of the candle that hit it, which is
+    up to a candle earlier than anyone could know."""
+    recorded = (fill.details or {}).get("known_at")
+    return datetime.fromisoformat(recorded) if recorded else fill.ts
+
+
 def state_from(account: Sequence[Holding], limits: RiskLimits, now: datetime) -> PortfolioState:
-    """Days are UTC. An order still waiting for its price counts as a position and a trade."""
+    """Days are UTC. An order still waiting for its price counts as a position and a trade.
+    Losses count from when they were known (`known_at`)."""
     today = now.astimezone(UTC).date()
     exits = sorted(
-        (h.exit for h in account if h.exit is not None), key=lambda f: (f.ts, f.order_id)
+        (h.exit for h in account if h.exit is not None),
+        key=lambda f: (known_at(f), f.order_id),
     )
     lost_today = Decimal(0)
     losses_in_a_row = 0
@@ -74,11 +83,11 @@ def state_from(account: Sequence[Holding], limits: RiskLimits, now: datetime) ->
         if fill.pnl >= 0:
             losses_in_a_row = 0
             continue
-        if fill.ts.astimezone(UTC).date() == today:
+        if known_at(fill).astimezone(UTC).date() == today:
             lost_today -= fill.pnl
         losses_in_a_row += 1
         if losses_in_a_row >= limits.cooldown_after_losses:
-            cooldown_until = fill.ts + timedelta(minutes=limits.cooldown_minutes)
+            cooldown_until = known_at(fill) + timedelta(minutes=limits.cooldown_minutes)
             losses_in_a_row = 0
     trades_today = sum(
         1
