@@ -93,6 +93,10 @@ class Settings(BaseSettings):
         ]
     )
     news_fetch_interval_minutes: int = Field(default=15, ge=5, le=60)
+    # Article text (title, summary, link) older than this, counted from when the article was
+    # first seen, is removed daily and cannot be recovered. Dates, source and ratings are kept.
+    # 0 keeps the text forever; a shorter period than 30 days is refused.
+    news_text_retention_days: int = Field(default=180, ge=0, le=3650)
     # 1-minute candles older than this are deleted daily (0 keeps them forever). The 5m and 1h
     # aggregates built from them are kept. 1h and 1d candles are never deleted.
     candle_1m_retention_days: int = Field(default=90, ge=0)
@@ -115,6 +119,14 @@ class Settings(BaseSettings):
     def _empty_means_unset(cls, value: object) -> object:
         """`ANTHROPIC_API_KEY=` in an env file means "not set", not an empty secret."""
         return None if value == "" else value
+
+    @field_validator("news_text_retention_days")
+    @classmethod
+    def _retention_is_off_or_a_month(cls, days: int) -> int:
+        """Removal cannot be undone, so a typo like 1 must not erase yesterday's news."""
+        if 0 < days < 30:
+            raise ValueError("NEWS_TEXT_RETENTION_DAYS must be 0 (keep) or at least 30")
+        return days
 
     @field_validator("cors_origins", "news_rss_feeds", mode="before")
     @classmethod

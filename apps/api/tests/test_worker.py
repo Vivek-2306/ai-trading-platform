@@ -100,3 +100,10 @@ async def test_a_failing_paper_step_never_stops_the_signal_job(
     monkeypatch.setattr(tasks, "paper_step", broken)
 
     assert await tasks._safe_paper_step(None) == {}  # type: ignore[arg-type]
+
+
+def test_beat_schedules_daily_news_text_removal() -> None:
+    entry = celery_app.conf.beat_schedule["news-retention"]
+
+    assert entry["task"] == "app.worker.tasks.apply_news_retention"
+    assert entry["schedule"] == crontab(hour=3, minute=45)

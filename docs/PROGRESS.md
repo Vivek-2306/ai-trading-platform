@@ -70,29 +70,16 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-101 … 107 done. Two review rounds found real defects, all fixed with tests: viewers could get
-money amounts and the run's capital from backtests (also through its configuration hash), a crafted
-link could redirect to another site after sign-in, password changes could race a reset, and the
-sign-in throttle could be used to lock people out. Checked in headless Chrome against a scratch
-database. The owner's local database is at migration `0016` with a first super admin whose
-temporary password must be changed at the first sign-in. Not verified live: the production
-Compose stack and the ngrok tunnel with sign-in.
+Phase 14: AITP-108 done (old article text is removed after 180 days). Next AITP-109.
 
-**v0.2.0 released** on 2026-11-30: `main` and the `v0.2.0` tag are at `a69d567` (release PRs #28 and #30; #28
-was merged before the version bump #29, so #30 brought the bump across). CI passed on that commit, and the
-Notion rows for phases 7 to 12b carry the release tag. The release has not been deployed by this work.
+Still true from earlier phases: Telegram delivery, the AI layer (no key yet), Finnhub and Voyage have
+not been called live.
 
-After the PR #26 merge (2026-11-30) the worker and scheduler were restarted on the merged code;
-the paper and alert jobs each ran successfully once, and the local database is at migration `0015`.
-Phase 12b (AITP-98 … 100) added paper results with a one-time verdict, the `/paper` page and optional
-send-only Telegram alerts (`docs/ALERTS.md`).
-Telegram delivery has not been verified live. Nothing in the AI layer has been called live (no key yet);
-Finnhub and Voyage are also untested live.
-
-**Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
-tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
-the default is to leave news unevaluated. Related: locks are per strategy name and their start dates differ
-(`rules-v2` 1d locks from 2025-09-12, the ML research from 2026-02-05), so a new name can get a later boundary.
+**Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can
+never enter the tuning region under the current lock rules. Options are in `docs/NEWS_RESEARCH.md`; the
+default is to leave news unevaluated. Related: locks are per strategy name and their start dates differ
+(`rules-v2` 1d locks from 2025-09-12, the ML research from 2026-02-05), so a new name can get a later
+boundary.
 
 ## Next up
 

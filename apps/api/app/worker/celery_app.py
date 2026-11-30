@@ -53,6 +53,11 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.apply_candle_retention",
                 "schedule": crontab(hour=3, minute=30),
             },
+            # Removes article text older than NEWS_TEXT_RETENTION_DAYS.
+            "news-retention": {
+                "task": "app.worker.tasks.apply_news_retention",
+                "schedule": crontab(hour=3, minute=45),
+            },
             # Ten and forty minutes past each hour, after the candle update. The second run
             # catches a candle that was late the first time; both are safe (one signal per candle).
             "run-signals": {

@@ -25,6 +25,7 @@ from app.execution.engine import paper_step
 from app.execution.report import record_verdicts, stored_through
 from app.news.embeddings import VoyageEmbedder, embed_items, unembedded, voyage_available
 from app.news.ingest import ingest
+from app.news.retention import remove_old_news_text
 from app.news.scoring import score_items, unscored
 from app.news.sources import build_sources
 from app.risk.limits import get_risk_limits
@@ -215,6 +216,22 @@ async def _fetch_news() -> dict[str, int]:
 def fetch_news() -> dict[str, int]:
     """Store new articles from the free news sources."""
     return asyncio.run(_fetch_news())
+
+
+async def _news_retention() -> int:
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    try:
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        return await remove_old_news_text(sessions, settings.news_text_retention_days)
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="app.worker.tasks.apply_news_retention", ignore_result=True)
+def apply_news_retention() -> int:
+    """Remove article text older than NEWS_TEXT_RETENTION_DAYS. Safe to run twice."""
+    return asyncio.run(_news_retention())
 
 
 async def _score_news() -> int:

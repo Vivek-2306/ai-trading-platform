@@ -9,10 +9,12 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Numeric,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -21,10 +23,22 @@ from app.data.base import Base
 
 
 class NewsItem(Base):
-    """One article. Inserted once and never rewritten, so `first_seen_at` stays honest."""
+    """One article. Inserted once, so `first_seen_at` stays honest. The only rewrite is the
+    removal of old text (`app/news/retention.py`): the row itself is never deleted."""
 
     __tablename__ = "news_items"
-    __table_args__ = (UniqueConstraint("dedup_key", name="uq_news_items_dedup_key"),)
+    __table_args__ = (
+        UniqueConstraint("dedup_key", name="uq_news_items_dedup_key"),
+        CheckConstraint(
+            "text_removed_at IS NULL OR (title = '' AND summary = '' AND url = '')",
+            name="removed_has_no_text",
+        ),
+        Index(
+            "ix_news_items_text_kept",
+            "first_seen_at",
+            postgresql_where=text("text_removed_at IS NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     # SHA-256 of the normalised link: the same article from two sources is stored once.
@@ -37,6 +51,9 @@ class NewsItem(Base):
     # When this system first had the article. Anything that must not look ahead filters on this,
     # never on published_at (publishers backdate and edit).
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # Set when the title, summary and link were removed. The rest stays, and `dedup_key` stops
+    # the article from being stored again.
+    text_removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class NewsScore(Base):
@@ -63,6 +80,8 @@ class NewsScore(Base):
     sentiment: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))  # -1 bad to +1 good
     relevance: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))  # 0 to 1
     assets: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")  # BTC, ETH, GOLD
+    # The AI's short summary of the article. Article text, so it is removed with the rest.
+    summary: Mapped[str] = mapped_column(Text, server_default="")
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
