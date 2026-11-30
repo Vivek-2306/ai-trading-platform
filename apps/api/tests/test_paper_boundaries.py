@@ -48,6 +48,38 @@ def test_execution_code_cannot_reach_a_broker_or_exchange() -> None:
     assert offenders == []
 
 
+def test_the_engine_only_reads_signals() -> None:
+    offenders = []
+    for node in ast.walk(ast.parse((EXECUTION / "engine.py").read_text())):
+        if isinstance(node, ast.Call):
+            called = node.func.id if isinstance(node.func, ast.Name) else ""
+            # It may add paper rows only; never a Signal, and never update or delete anything.
+            on_session = (
+                isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "session"
+            )
+            attribute = node.func.attr if on_session else ""  # type: ignore[attr-defined]
+            if called in ("Signal", "update", "delete", "insert"):
+                offenders.append(called)
+            if attribute == "add":
+                added = node.args[0].func if isinstance(node.args[0], ast.Call) else None
+                if not (isinstance(added, ast.Name) and added.id in ("PaperOrder", "PaperFill")):
+                    offenders.append("add")
+            if attribute in ("add_all", "merge", "delete"):
+                offenders.append(attribute)
+        # signal.<anything> = ...
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.ctx, ast.Store | ast.Del)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "signal"
+        ):
+            offenders.append(f"signal.{node.attr} =")
+
+    assert offenders == []
+
+
 def _test_row(limits: RiskLimits) -> PaperTest:
     return PaperTest(
         capital=limits.capital,

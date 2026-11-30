@@ -59,6 +59,11 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.run_signals",
                 "schedule": crontab(minute="10,40"),
             },
+            # Paper (simulated) fills and exits. Does nothing until a paper test is started.
+            "run-paper": {
+                "task": "app.worker.tasks.run_paper",
+                "schedule": crontab(minute="*/5"),
+            },
             "fetch-news": {
                 "task": "app.worker.tasks.fetch_news",
                 "schedule": crontab(minute=f"*/{settings.news_fetch_interval_minutes}"),

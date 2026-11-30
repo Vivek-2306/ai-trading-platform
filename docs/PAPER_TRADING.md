@@ -117,6 +117,25 @@ better day. Results per series are shown for information only.
 when the services were off is shown in the report. A passing paper test is not permission to trade
 real money.
 
+## How the account trades
+
+The `run_paper` job runs every 5 minutes, and once after each new signal (`app/execution/engine.py`).
+
+| Step | Rule |
+| --- | --- |
+| New BUY | Only a risk-assessed BUY on the six series, made after the test started. One order per signal, ever. |
+| Late | **Missed** if the signal was made over 60 minutes after its candle closed, or the account saw it over 15 minutes after it was made. |
+| Not allowed | **Skipped** if the settings or code differ, the kill switch is on, the series already has a position, or the position limit is reached. |
+| Entry | First 1-minute open within 15 minutes after the order. If that price is not stored within 2 hours, the order is **cancelled**. Stop, target and size are re-planned from the fill price. Cash cannot go below zero. |
+| Stop and target | As in the backtest. From the entry it reads 1-minute candles to the next hour, then (for 1d) 1-hour candles to the next day, then the series' own candles. Prices from before the entry are never used. |
+| SELL | Fills at the first 1-minute open after the SELL signal is made. If 1-minute data is missing for 2 hours, at the next 1-hour open. |
+| Downtime | Exits are worked out afterwards from stored candles. A missing candle makes it wait for the gap to be filled. |
+
+A backtest uses one separate account per series; here all six share cash and the position limit, and
+sizing uses starting capital plus realised results (open positions are not marked to market for sizing).
+If 1-minute candles are missing within the entry hour (the price stream was down), a stop or target
+touched only in that gap can be missed.
+
 ## Running a paper test
 
 ```bash
