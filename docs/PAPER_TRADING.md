@@ -1,0 +1,84 @@
+# Paper trading
+
+Simulated trades on live prices with no real money. No code here talks to a broker or places an
+exchange order. This page fixes **how the swing rules will be judged**, before any result is known.
+
+Approved by the owner on 2026-11-30: judge the locked out-of-sample period once, before paper
+trading starts.
+
+## Scope
+
+- Strategy: `rules-v2`, long only, no leverage.
+- Markets: BTC/USDT, ETH/USDT and PAXG/USDT, each on 1h and 1d (six series).
+- Not included: scalping (no-go, `SCALPING_RESEARCH.md`) and the ML model (no-go, `ML_RESEARCH.md`).
+
+## Part 1: the locked test (one time)
+
+Written and committed before any locked result was seen.
+
+**Configuration:** strategy code fingerprint `cfa6730bec65302f`; capital 1000 per series; fee 0.10%
+per fill; slippage 5 bps; no added latency; the default risk limits in `BacktestConfig`. Each of the
+six series is run separately with `python -m app.backtest run ... --judge-oos --yes`.
+
+**Pass rules**, applied to each series on its own:
+
+1. At least 30 closed trades. With fewer, the verdict is **too few trades to judge**: neither a pass
+   nor a fail. (A position still open at the end is closed at the last close and counts.)
+2. Total return above 0 after costs.
+3. Profit factor of at least 1.2.
+4. Total return above buy-and-hold over the same candles with the same costs.
+
+**Pass** needs all four. With 30 or more trades, missing any of rules 2 to 4 is a **fail**.
+
+**Reading six results:** six tries give six chances to be lucky. A single passing series is not
+evidence that the rules work.
+
+**One verdict:** the first judgement is the verdict. The code allows the same configuration to be run
+again on longer data; such a run is extra information and never replaces the first verdict.
+
+**Expected before running:** the 1d locked periods cover about 14 months. In tuning, 1d produced
+24 to 36 trades over about 4.5 years, so the 1d series will probably have too few trades.
+
+### Known limits of this test
+
+- **1d was not completely unseen.** The first 1h and 1d locks were created a few minutes before the
+  code started sharing one lock date between timeframes. So the 1h tuning runs (data up to
+  2026-02-05) cover 2025-09-12 to 2026-02-05, the first part of the 1d locked period. Their results
+  were totals over about three years, and the rules, stop/target and sizing code have not changed
+  since before the first backtest. The 1h locked periods (from 2026-02-05 06:00 UTC) are not covered
+  by any `rules-v2` run.
+- **One later code change.** The daily trade cap and the pause after losses (AITP-79) were added
+  after the first backtests, with fixed values chosen for scalping. They move some swing results by
+  about 0.25 percentage points or less, which is why three older tuning runs no longer reproduce
+  exactly. The test uses today's code, which matches what live signals do.
+- Other simplifications are listed in `BACKTESTING.md`.
+
+## Part 2: the forward (paper) test
+
+The locked test result does not stop this: paper trading risks no money. If the locked test did not
+pass, the forward test is of rules that have not passed, and every report must say so.
+
+**Frozen for the whole test:** the strategy fingerprint, the costs (0.10% fee per fill, 5 bps
+slippage on market fills), and the starting capital and risk limits (read from the local settings
+when the test starts and stored with it; they are never committed here). Changing any of these ends
+the test. A new test starts from zero.
+
+**Account:** one shared paper account for all six series. At most one open position per series, and
+`RISK_MAX_OPEN_POSITIONS` caps the total. This differs from backtests, where each series has its own
+capital.
+
+**Pass rules**, over the whole account:
+
+1. At least 30 closed trades **and** at least 90 days since the start. Until both are true the
+   verdict is **too early to say**.
+2. Total return above 0 after costs, counting open positions at the latest price less exit costs.
+3. Profit factor of closed trades at least 1.2.
+4. Total return above the benchmark: the same capital split equally across BTC, ETH and PAXG, bought
+   at the start with the same costs and held.
+
+The verdict is recorded once, the first time rule 1 is met, and is not replaced by waiting for a
+better day. Results per series are shown for information only.
+
+**Honesty rules:** a signal produced too late is recorded as missed, never filled afterwards. Time
+when the services were off is shown in the report. A passing paper test is not permission to trade
+real money.

@@ -222,7 +222,34 @@ and measure whether news adds predictive value instead of assuming it.
 **Out of scope:** trading on news, paper trading, alerts, spending the out-of-sample lock.
 **Spend:** limits are settings with low defaults; personal limits go in the env file, not the repo.
 
+### Phase 12a — Paper trading engine (`phase-12a-paper-engine`)
+
+**Goal:** simulate the swing rules on live prices with no real money, under pass rules fixed in advance.
+Approved 2026-11-30. Swing only: the earlier outline also named scalping, which was a no-go in Phase 9b.
+
+- AITP-94 Pass rules and the locked test. AC: rules committed before any locked result is seen; six `rules-v2`
+  locks judged once; results and limitations written down; strategy code unchanged.
+- AITP-95 Paper account records. AC: capital, limits, costs and strategy fingerprint stored with the test;
+  past records cannot be edited or deleted; one entry per signal; no broker order code.
+- AITP-96 Paper trading engine. AC: next-open fills with backtest costs; exits match the backtest;
+  idempotent; downtime exits from stored candles; late signals never fill.
+- AITP-97 Paper account feeds the risk veto. AC: every portfolio limit tested to block a BUY; signals and web
+  say limits are tracked; no entry without a risk-approved signal.
+
+**Out of scope:** real orders, broker keys, leverage, shorting, scalping, ML, tuning the rules.
+
+### Phase 12b — Paper results and alerts (`phase-12b-paper-alerts`)
+
+**Goal:** show results against the pass rules and send alerts.
+
+- AITP-98 Results API and report. AC: backtest metrics and a same-cost benchmark; fixed pass rules; downtime and
+  missed signals shown; Postman/Notion updated.
+- AITP-99 Web page. AC: open and closed trades and results, labelled paper money; responsive.
+- AITP-100 Telegram alerts. AC: new BUY, paper open/close, kill switch, stale data; no duplicates; send-only;
+  off without a token; failures never stop trading jobs.
+
+**Out of scope:** commands from Telegram, trading from the web page, real orders.
+
 ### Later phases (outline only; tickets written when they start)
 
-- **Phase 12 — Paper trading and alerts:** simulated trades on live prices for swing and scalping, tracked by the same metrics, Telegram alerts.
 - **After that:** web polish, mobile app (Expo), Indian markets (broker decision then), optional live trading behind approval and hard limits.
