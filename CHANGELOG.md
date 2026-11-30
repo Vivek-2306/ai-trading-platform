@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+Market data, signals with a risk engine, research tools and paper trading. No real orders and no broker
+connection. The trading rules have shown no edge.
+
 ### Added
 
 - Optional send-only Telegram alerts (`docs/ALERTS.md`): new BUY signals, paper trades opening and closing, kill switch changes and stale prices, each sent at most once, with no sizes or amounts, in a job separate from trading (migration `0015`). Off without `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; the bot token is redacted from logs (AITP-100).
