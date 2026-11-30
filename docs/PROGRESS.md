@@ -67,7 +67,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-94 done: locked test judged once, no series passed. Next: AITP-95 (paper account records).
+AITP-94 done: locked test judged once, no series passed. AITP-95 done (paper account records). Next: AITP-96 (engine).
 Phase 11 and the AITP-93 fix are merged (PRs #23, #24). Nothing in the AI layer has been called live
 (no key yet); Finnhub and Voyage are also untested live.
 

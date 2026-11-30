@@ -87,8 +87,15 @@ pass, the forward test is of rules that have not passed, and every report must s
 
 **Frozen for the whole test:** the strategy fingerprint, the costs (0.10% fee per fill, 5 bps
 slippage on market fills), and the starting capital and risk limits (read from the local settings
-when the test starts and stored with it; they are never committed here). Changing any of these ends
-the test. A new test starts from zero.
+when the test starts and stored with it; they are never committed here). While the running settings
+or code differ from the frozen ones, no new trade opens (open ones are still managed to their exit).
+A deliberate change means ending the test and starting a new one from zero. (Wording fixed before
+any paper test existed.)
+
+**Entry price (fixed before any paper trade):** a live signal is produced about 10 to 40 minutes after
+a candle closes. The backtest's price, the next candle's open, is by then in the past, so using it
+would flatter the results. A paper BUY (and a SELL exit) instead fills at the open of the first
+1-minute candle that starts after the decision is recorded, plus slippage.
 
 **Account:** one shared paper account for all six series. At most one open position per series, and
 `RISK_MAX_OPEN_POSITIONS` caps the total. This differs from backtests, where each series has its own
@@ -109,3 +116,18 @@ better day. Results per series are shown for information only.
 **Honesty rules:** a signal produced too late is recorded as missed, never filled afterwards. Time
 when the services were off is shown in the report. A passing paper test is not permission to trade
 real money.
+
+## Running a paper test
+
+```bash
+cd apps/api
+uv run python -m app.execution status
+uv run python -m app.execution start --yes                      # freezes capital and risk limits
+uv run python -m app.execution end --reason "why it ended"
+```
+
+Nothing starts by itself. A test needs the worker, the scheduler and the live price stream running.
+
+The record (`paper_tests`, `paper_orders`, `paper_fills`) is append-only in the database: only ending
+a test is allowed. The database also refuses an accepted order without its own risk-approved BUY
+signal. These guard against mistakes, not against the database owner.

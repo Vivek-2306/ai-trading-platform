@@ -8,6 +8,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Paper account: append-only tests, orders and fills (migration `0013`) that freeze capital, risk limits, costs and the strategy code, with `python -m app.execution status|start|end`. Simulated money only (AITP-95).
 - Paper-trading pass rules for the one-time locked test and the forward test, fixed before any result (`docs/PAPER_TRADING.md`). The `rules-v2` locked test was judged once: no series passed (1h failed, 1d had too few trades) (AITP-94).
 - News collection (`app/news`): RSS feeds (CoinDesk, Cointelegraph, Decrypt by default) and Finnhub's free crypto news when `FINNHUB_API_KEY` is set, fetched every 15 minutes by a Celery job into the new `news_items` table. Articles are deduplicated by link and never rewritten, so the first-seen time used to prevent look-ahead stays honest; markup is stripped, only http(s) links are kept, and one failing source does not stop the others. `feedparser` is now a runtime dependency (AITP-87).
 - AI client with a hard spend cap (`app/ai`, `docs/AI_LAYER.md`): monthly and daily budgets and daily call limits, the worst-case cost reserved before each call in the new `ai_calls` ledger, a database lock against concurrent overspend, tokens and cost logged per call, no automatic retries, and AI off without a key. `anthropic` is now a runtime dependency. Tests use a fake transport and make no paid calls (AITP-88).
