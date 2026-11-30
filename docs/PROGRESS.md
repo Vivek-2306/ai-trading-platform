@@ -68,7 +68,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 ## In progress
 
 AITP-98 (results, verdict, report), AITP-99 (web page) and AITP-100 (Telegram alerts, never run live) done.
-Self-review findings fixed. Next: the 12b PR.
+Self-review findings fixed. **PR #26 open**, waiting for the owner's review.
 Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
 
 **Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
@@ -78,7 +78,8 @@ the default is to leave news unevaluated. Related: locks are per strategy name a
 
 ## Next up
 
-1. Finish Phase 12b and open its PR. After the merge, the owner starts the paper test (restart the worker
+1. Owner reviews and merges PR #26, and decides whether `/paper` and amounts should be hidden when the web
+   app is shared (no login). After the merge, the owner starts the paper test (restart the worker
    and scheduler on the merged code first; the price stream must be running).
 2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
 3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
