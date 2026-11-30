@@ -136,6 +136,7 @@ Update `docs/PROGRESS.md`: what was done, what's next, open questions, a session
 - `docs/ARCHITECTURE.md` — system design, data flow, folder layout, conventions
 - `docs/TECH_STACK.md` — every package and why
 - `docs/COSTS.md` — monthly cost estimates by stage
+- `docs/AI_LAYER.md` — AI rules and the spend cap
 - `docs/RISKS_AND_COMPLIANCE.md` — risks, India compliance notes, owner decisions
 - `docs/PLAN.md` — phases and tickets (filled by /plan-project)
 - `docs/decisions/` — ADRs (`0000-template.md`)

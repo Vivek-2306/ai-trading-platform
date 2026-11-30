@@ -1,22 +1,16 @@
 # Progress
 
-**Last updated:** 2026-11-24 (laptop)
+**Last updated:** 2026-11-28 (laptop)
 
 ## Current phase
 
-**Phase 10 — ML layer** on `phase-10-ml` (AITP-81 … 86). Phases 7 to 9b merged (PRs #16 to #21).
-Tickets: 81 labels and dataset, 82 purged walk-forward training, 83 baselines and calibration, 84 ML strategy in the
-backtest, 85 one out-of-sample judgement, 86 report and go/no-go.
+**Phase 11 — News and AI layer** on `phase-11-news-ai` (AITP-87 … 92), approved 2026-11-28.
+Phases 1 to 10 are merged (PRs up to #22). Tickets: 87 news ingestion, 88 AI client with spend cap, 89 Haiku
+scoring, 90 embeddings (optional, Voyage not run live), 91 Opus explanations, 92 does news help.
 
-Results to remember: `rules-v2` does not beat buy-and-hold (Phase 9). Phase 9b: all 12 scalping combinations fail
-out of sample (`docs/SCALPING_RESEARCH.md`); no scalping goes to paper trading. The swing out-of-sample lock is
-still unspent (owner decision pending, needed at AITP-85).
-
-Phase 10 status: AITP-81 to 84 done. On the tuning region the model does not beat the training base rate
-(AUC 0.50 to 0.56, Brier worse than the prior on BTC and ETH 1h and 1d), and 1h entries at p >= 0.50 hit the target
-38 to 41% of the time against a cost-adjusted break-even of 47 to 50%. Tuning backtests: 1h -16% (BTC), -25% (ETH);
-1d +6.6% / +2.6% on about 90 trades. AITP-85: owner decided NOT to spend the swing lock (2026-11-24), so the model is not judged out of sample.
-AITP-86 report generated: **no-go** (`docs/ML_RESEARCH.md`). The swing lock remains unspent.
+Results to remember: `rules-v2` does not beat buy-and-hold (Phase 9). Phase 9b scalping: no-go
+(`docs/SCALPING_RESEARCH.md`). Phase 10 ML: no-go (`docs/ML_RESEARCH.md`). The swing out-of-sample lock is
+**unspent**; the owner chose not to spend it on the ML model (2026-11-24).
 
 ## Last completed
 
@@ -72,20 +66,22 @@ AITP-86 report generated: **no-go** (`docs/ML_RESEARCH.md`). The swing lock rema
 
 ## In progress
 
-Phase 9b is implemented (AITP-75 to 80); self-review and PR next.
+Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 done (spend cap, `docs/AI_LAYER.md`; never called live). AITP-89 done (Haiku scoring; never called live). AITP-90 done (embeddings; Voyage never called live). AITP-91 done (Opus explanations; never called live). AITP-92 done: **inconclusive** (`docs/NEWS_RESEARCH.md`). All six tickets done; self-review findings fixed; PR open for review.
+Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
 
-Phase 9b result: **no-go**. All 12 strategy/instrument/timeframe combinations lose money out of sample
-(profit factor 0.01 to 0.30); average gross move per trade is about zero or negative before the ~20 bps
-round-trip fee, so the rules have no edge. Details in `docs/SCALPING_RESEARCH.md`. Scalping locks are spent;
-the swing lock is untouched.
+**Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
+tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
+the default is to leave news unevaluated. Related: locks are per strategy name and their start dates differ
+(`rules-v2` 1d locks from 2025-09-12, the ML research from 2026-02-05), so a new name can get a later boundary.
 
 ## Next up
 
-1. Phase 9b in progress; the owner reviews and merges its PR when opened.
-   Owner decision pending: whether to judge the swing rules' locked out-of-sample period (`docs/BACKTESTING.md`).
-2. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`, `SENTRY_DSN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`; later the gold data API key.
-3. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
-4. Review Dependabot PRs #7 to #10; do not merge #11 (TypeScript 7 breaks the API client generator).
+1. Owner reviews and merges the Phase 11 PR.
+2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
+3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
+   `SENTRY_DSN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
+4. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
+5. Owner decision: release `develop` to `main`.
 
 Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backtest → 9b scalping research → 10 ML → 11 news/AI → 12 paper trading.
 
@@ -135,4 +131,5 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
 | --- | --- | --- |
 | 2026-11-23 | laptop | Setup answers, prerequisites, plan doc, project memory files, Docker Compose decision |
 | 2026-11-23 | laptop | GitHub repo created; Notion phases/tickets DBs + 35 tickets; PLAN.md; working mode → Claude implements, owner reviews PRs |
+| 2026-11-28 | laptop | Phase 11 (AITP-87 … 92): news, spend-capped AI, explanations, news evaluation (inconclusive); review fixes |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |

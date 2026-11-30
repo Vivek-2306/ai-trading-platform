@@ -59,6 +59,25 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.run_signals",
                 "schedule": crontab(minute="10,40"),
             },
+            "fetch-news": {
+                "task": "app.worker.tasks.fetch_news",
+                "schedule": crontab(minute=f"*/{settings.news_fetch_interval_minutes}"),
+            },
+            # Between news fetches. Does nothing without ANTHROPIC_API_KEY.
+            "score-news": {
+                "task": "app.worker.tasks.score_news",
+                "schedule": crontab(minute="5,20,35,50"),
+            },
+            # Optional: does nothing without VOYAGE_API_KEY and the `ai` dependency group.
+            "embed-news": {
+                "task": "app.worker.tasks.embed_news",
+                "schedule": crontab(minute="8,38"),
+            },
+            # After each signal run. Does nothing without ANTHROPIC_API_KEY.
+            "explain-signals": {
+                "task": "app.worker.tasks.explain_signals",
+                "schedule": crontab(minute="15,45"),
+            },
             # Two minutes past each hour, once the exchange has published the closed candle.
             "update-candles": {
                 "task": "app.worker.tasks.update_candles",

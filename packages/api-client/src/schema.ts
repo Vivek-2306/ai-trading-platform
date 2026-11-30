@@ -401,6 +401,27 @@ export interface components {
             next_before: string | null;
             timeframe: components["schemas"]["Timeframe"];
         };
+        /**
+         * ExplanationOut
+         * @description AI commentary on the signal. It changes nothing, and it can be wrong.
+         */
+        ExplanationOut: {
+            /** Case For */
+            case_for: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Model */
+            model: string;
+            /** News */
+            news: components["schemas"]["NewsLinkOut"][];
+            /** Risks */
+            risks: string[];
+            /** Summary */
+            summary: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -506,6 +527,13 @@ export interface components {
             stop_atr_multiple: string;
             /** Target Atr Multiple */
             target_atr_multiple: string;
+        };
+        /** NewsLinkOut */
+        NewsLinkOut: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /**
          * PlanOut
@@ -619,6 +647,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            explanation?: components["schemas"]["ExplanationOut"] | null;
             /** Id */
             id: number;
             /** Inputs */

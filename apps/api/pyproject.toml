@@ -6,12 +6,15 @@ readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.13.0",
     "asyncpg>=0.32.0",
     "ccxt>=4.5.94",
     "celery[redis]>=5.7.0",
     "fastapi>=0.165.0",
+    "feedparser>=6.0.14",
     "httpx>=0.28.1",
     "numpy>=2.5.5",
+    "pgvector>=0.5.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
     "redis>=8.2.0",
@@ -99,7 +102,7 @@ files = ["app", "tests"]
 
 [[tool.mypy.overrides]]
 # ccxt and ta-lib ship no type hints; the `ml` group is not installed in the default CI job.
-module = ["ccxt", "ccxt.*", "talib", "talib.*", "lightgbm", "lightgbm.*", "sklearn", "sklearn.*", "mlflow", "mlflow.*"]
+module = ["ccxt", "ccxt.*", "talib", "talib.*", "lightgbm", "lightgbm.*", "sklearn", "sklearn.*", "mlflow", "mlflow.*", "feedparser"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -200,8 +200,29 @@ Ticket numbers continue from AITP-41; Notion tickets are created by `/start-phas
 **Out of scope:** news, AI reasoning, paper trading, live signals from the model.
 **Owner decision pending (at AITP-85):** spend the swing out-of-sample lock once, for both the rules and the model.
 
+### Phase 11 — News and AI layer (`phase-11-news-ai`)
+
+**Goal:** collect and score crypto news, let the AI explain signals without ever sizing or placing orders,
+and measure whether news adds predictive value instead of assuming it.
+
+- AITP-87 News storage and ingestion. AC: `news_items` deduplicated with publish and first-seen time; free
+  sources only (RSS, Finnhub free tier when a key is set); a failing source does not stop the others.
+- AITP-88 AI client with a spend cap. AC: monthly and daily budgets plus daily call limits from settings;
+  every call logged with tokens and cost; refused once a limit is reached; disabled without a key; CI makes
+  no paid calls.
+- AITP-89 Haiku news scoring. AC: validated JSON with model and prompt version; a candle only sees items
+  first seen and scored before it closed; news text is untrusted data; invalid output is rejected.
+- AITP-90 Embeddings and similar past news (optional). AC: pgvector; lookup only returns items seen before
+  the query time; works with a fake embedder; off without a Voyage key.
+- AITP-91 Opus explanations of BUY signals. AC: cannot change action, size or levels (separate table,
+  tripwire test); at most one per signal; API and web, Postman/Notion updated, responsive.
+- AITP-92 Does news help? AC: news features in the Phase 10 evaluation on the tuning region only; minimum
+  data fixed in advance, otherwise "inconclusive"; generated report; the locked period stays closed.
+
+**Out of scope:** trading on news, paper trading, alerts, spending the out-of-sample lock.
+**Spend:** limits are settings with low defaults; personal limits go in the env file, not the repo.
+
 ### Later phases (outline only; tickets written when they start)
 
-- **Phase 11 — News and AI layer:** Haiku bulk news scoring, Opus final reasoning, pgvector context. The AI explains; it never sizes or places orders.
 - **Phase 12 — Paper trading and alerts:** simulated trades on live prices for swing and scalping, tracked by the same metrics, Telegram alerts.
 - **After that:** web polish, mobile app (Expo), Indian markets (broker decision then), optional live trading behind approval and hard limits.

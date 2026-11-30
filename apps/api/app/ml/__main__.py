@@ -68,6 +68,18 @@ async def _report() -> int:
     return 0
 
 
+async def _news_report() -> int:
+    from app.ml.news_report import write_news_report
+
+    engine = create_async_engine(get_settings().database_url)
+    try:
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        print(await write_news_report(sessions))  # noqa: T201
+    finally:
+        await engine.dispose()
+    return 0
+
+
 async def _main() -> int:
     engine = create_async_engine(get_settings().database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
@@ -104,8 +116,13 @@ def main() -> None:
         "backtest", help="tuning region and walk-forward only; the locked period stays shut"
     )
     sub.add_parser("report", help="write docs/ML_RESEARCH.md")
+    sub.add_parser("news-report", help="write docs/NEWS_RESEARCH.md")
     args = parser.parse_args()
-    run = {"backtest": lambda: _backtest(False), "report": _report}.get(args.command, _main)
+    run = {
+        "backtest": lambda: _backtest(False),
+        "report": _report,
+        "news-report": _news_report,
+    }.get(args.command, _main)
     raise SystemExit(asyncio.run(run()))
 
 

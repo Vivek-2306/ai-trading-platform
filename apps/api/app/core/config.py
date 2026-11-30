@@ -1,5 +1,6 @@
 """Application settings, loaded from environment variables (and the repo-root env file in dev)."""
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -67,6 +68,24 @@ class Settings(BaseSettings):
     twelve_data_api_key: SecretStr | None = None
     ai_model_bulk: str = "claude-haiku-5-5"  # cheap, high-volume work such as news tagging
     ai_model_reasoning: str = "claude-opus-5-5"  # final reasoning on a signal
+    # AI spend cap, per UTC month and day. Calls are refused once a limit would be passed.
+    # Low defaults on purpose; set your own in the env file. 0 turns paid calls off.
+    ai_monthly_budget_usd: Decimal = Field(default=Decimal("5"), ge=0, le=200)
+    ai_daily_budget_usd: Decimal = Field(default=Decimal("0.50"), ge=0, le=20)
+    ai_max_explanations_per_day: int = Field(default=5, ge=0, le=100)
+    ai_embedding_model: str = "voyage-4-lite"  # used only with VOYAGE_API_KEY
+    ai_max_embedding_batches_per_day: int = Field(default=100, ge=0, le=1000)
+    ai_max_news_scored_per_day: int = Field(default=300, ge=0, le=3000)
+    # News. RSS needs no key; Finnhub's free tier is used only when a key is set.
+    finnhub_api_key: SecretStr | None = None
+    news_rss_feeds: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: [
+            "https://www.coindesk.com/arc/outboundfeeds/rss/",
+            "https://cointelegraph.com/rss",
+            "https://decrypt.co/feed",
+        ]
+    )
+    news_fetch_interval_minutes: int = Field(default=15, ge=5, le=60)
     # 1-minute candles older than this are deleted daily (0 keeps them forever). The 5m and 1h
     # aggregates built from them are kept. 1h and 1d candles are never deleted.
     candle_1m_retention_days: int = Field(default=90, ge=0)
@@ -77,6 +96,7 @@ class Settings(BaseSettings):
         "anthropic_api_key",
         "voyage_api_key",
         "twelve_data_api_key",
+        "finnhub_api_key",
         "sentry_dsn",
         "log_file",
         "git_sha",
@@ -87,9 +107,9 @@ class Settings(BaseSettings):
         """`ANTHROPIC_API_KEY=` in an env file means "not set", not an empty secret."""
         return None if value == "" else value
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "news_rss_feeds", mode="before")
     @classmethod
-    def _split_origins(cls, value: object) -> object:
+    def _split_comma_list(cls, value: object) -> object:
         """Accept a comma-separated string (as in the env file) or a list."""
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]

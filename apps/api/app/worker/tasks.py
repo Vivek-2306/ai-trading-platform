@@ -6,6 +6,9 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.ai.client import build_client, limits_from
+from app.ai.explain import explain_pending
+from app.ai.ledger import DbLedger
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.data.adapters.base import RawCandle
@@ -16,6 +19,10 @@ from app.data.repository import get_or_create_instrument, insert_candles
 from app.data.retention import delete_old_minute_candles
 from app.data.universe import InstrumentSpec, default_universe
 from app.data.update import update_instrument
+from app.news.embeddings import VoyageEmbedder, embed_items, unembedded, voyage_available
+from app.news.ingest import ingest
+from app.news.scoring import score_items, unscored
+from app.news.sources import build_sources
 from app.signals.runner import run_signal
 from app.worker.celery_app import celery_app
 
@@ -151,6 +158,98 @@ async def _run_signals() -> dict[str, str]:
 def run_signals() -> dict[str, str]:
     """Produce a signal for the newest closed candle of every tracked instrument."""
     return asyncio.run(_run_signals())
+
+
+async def _fetch_news() -> dict[str, int]:
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    key = settings.finnhub_api_key
+    sources = build_sources(settings.news_rss_feeds, key.get_secret_value() if key else None)
+    try:
+        return (await ingest(sessions, sources)).stored
+    finally:
+        await engine.dispose()
+
+
+# Safe to run twice: an article already stored is skipped.
+@celery_app.task(name="app.worker.tasks.fetch_news", ignore_result=True)
+def fetch_news() -> dict[str, int]:
+    """Store new articles from the free news sources."""
+    return asyncio.run(_fetch_news())
+
+
+async def _score_news() -> int:
+    settings = get_settings()
+    if settings.anthropic_api_key is None:
+        logger.info("news_scoring_off", reason="no ANTHROPIC_API_KEY")
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    built = build_client(settings, sessions)
+    assert built is not None  # the key was checked above
+    client, transport = built
+    try:
+        async with sessions() as session:
+            items = await unscored(session, datetime.now(UTC))
+        return (await score_items(sessions, client, settings.ai_model_bulk, items)).scored
+    finally:
+        await transport.aclose()
+        await engine.dispose()
+
+
+# A rare double run can pay for an article twice; the spend cap still holds and one score is kept.
+@celery_app.task(name="app.worker.tasks.score_news", ignore_result=True)
+def score_news() -> int:
+    """Rate new articles with the bulk AI model, within the spend cap."""
+    return asyncio.run(_score_news())
+
+
+async def _embed_news() -> int:
+    settings = get_settings()
+    if settings.voyage_api_key is None or not voyage_available():
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        embedder = VoyageEmbedder(
+            settings.voyage_api_key.get_secret_value(), settings.ai_embedding_model
+        )
+        async with sessions() as session:
+            items = await unembedded(session, embedder.model, datetime.now(UTC))
+        return await embed_items(
+            sessions, embedder, DbLedger(sessions), limits_from(settings), items
+        )
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="app.worker.tasks.embed_news", ignore_result=True)
+def embed_news() -> int:
+    """Embed new articles (optional), within the spend cap."""
+    return asyncio.run(_embed_news())
+
+
+async def _explain_signals() -> int:
+    settings = get_settings()
+    if settings.anthropic_api_key is None:
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    built = build_client(settings, sessions)
+    assert built is not None  # the key was checked above
+    client, transport = built
+    try:
+        return (await explain_pending(sessions, client, settings.ai_model_reasoning)).explained
+    finally:
+        await transport.aclose()
+        await engine.dispose()
+
+
+@celery_app.task(name="app.worker.tasks.explain_signals", ignore_result=True)
+def explain_signals() -> int:
+    """Write explanations for new BUY signals, within the spend cap. Changes no signal."""
+    return asyncio.run(_explain_signals())
 
 
 async def _backtest(

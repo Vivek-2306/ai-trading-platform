@@ -272,6 +272,55 @@
         "title": "CandlesResponse",
         "type": "object"
       },
+      "ExplanationOut": {
+        "description": "AI commentary on the signal. It changes nothing, and it can be wrong.",
+        "properties": {
+          "case_for": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Case For",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsLinkOut"
+            },
+            "title": "News",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "case_for",
+          "risks",
+          "news",
+          "model",
+          "created_at"
+        ],
+        "title": "ExplanationOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -557,6 +606,24 @@
         "title": "LimitsOut",
         "type": "object"
       },
+      "NewsLinkOut": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "NewsLinkOut",
+        "type": "object"
+      },
       "PlanOut": {
         "description": "Prices as exact decimal strings.",
         "properties": {
@@ -791,6 +858,16 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplanationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",
