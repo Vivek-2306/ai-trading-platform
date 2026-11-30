@@ -250,6 +250,35 @@ Approved 2026-11-30. Swing only: the earlier outline also named scalping, which 
 
 **Out of scope:** commands from Telegram, trading from the web page, real orders.
 
+### Phase 14 — News feed (`phase-14-news-feed`)
+
+**Goal:** read stored news quickly, with an AI summary prepared in advance, and keep article text for
+180 days only. Approved 2026-11-30. News is already stored in PostgreSQL (AITP-87), so there is no new
+database. Starts after Phase 13 is merged: the new API needs its sign-in and its migrations follow `0016`.
+
+- AITP-108 Remove old article text. AC: a daily job acts on articles first seen over 180 days ago (a setting);
+  title, text, link, AI summary, embeddings and the headline copies saved with signal explanations are
+  removed; dates, source, ratings, related assets and the duplicate-check key remain; a removed article is
+  not stored again; safe to run twice.
+- AITP-109 News API. AC: signed-in users only; newest first, one page at a time; filters for asset and source
+  and a keyword search; removed articles are not returned; a page over 50,000 stored articles uses indexes
+  and has a measured time limit in an integration test; Postman, web client and Notion updated.
+- AITP-110 Saved news first, then refresh. AC: reading never waits for a news source; stale news queues one
+  background fetch, however many people are reading; a minimum gap between fetches; saved news stays
+  available when a fetch fails; the response says when news was last updated; scheduled fetching continues.
+- AITP-111 AI summary at collection time. AC: one call per article returns the summary and the ratings, within
+  the existing spend cap, under a new prompt version; article text is untrusted data and the summary is
+  shown as plain text; without a key or budget the publisher's text is shown; opening the page makes no
+  paid call; scores never size or place orders.
+- AITP-112 News page. AC: saved news appears at once and updates after a refresh; filters, search and loading
+  more; AI-written text is labelled; works at phone width.
+- AITP-113 End-to-end checks and docs. AC: collect, summarise, read and removal tested against a real
+  database; speed result written down; AI, news research and setup docs updated, including what removal
+  means for news research and backups.
+
+**Out of scope:** search by meaning, trading on news, new news sources, changing the news research rules or
+locks, removing text from database backups or other copies of the database.
+
 ### Later phases (outline only; tickets written when they start)
 
 - **After that:** web polish, mobile app (Expo), Indian markets (broker decision then), optional live trading behind approval and hard limits.
