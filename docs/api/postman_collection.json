@@ -420,7 +420,7 @@
               ],
               "variable": []
             },
-            "description": "List news\n\nNewest first, from the database. Filtering by asset shows rated articles only. News\nolder than the retention period has no text any more and is not listed.\n\nDocumented responses: 200, 422"
+            "description": "List news\n\nNewest first, from the database: this never waits for a news source. If the saved news\nis stale, a background fetch is requested. Filtering by asset shows rated articles only.\nNews older than the retention period has no text any more and is not listed.\n\nDocumented responses: 200, 422"
           }
         },
         {

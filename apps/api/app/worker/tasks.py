@@ -25,6 +25,7 @@ from app.execution.engine import paper_step
 from app.execution.report import record_verdicts, stored_through
 from app.news.embeddings import VoyageEmbedder, embed_items, unembedded, voyage_available
 from app.news.ingest import ingest
+from app.news.refresh import record_fetch
 from app.news.retention import remove_old_news_text
 from app.news.scoring import score_items, unscored
 from app.news.sources import build_sources
@@ -206,7 +207,9 @@ async def _fetch_news() -> dict[str, int]:
     key = settings.finnhub_api_key
     sources = build_sources(settings.news_rss_feeds, key.get_secret_value() if key else None)
     try:
-        return (await ingest(sessions, sources)).stored
+        result = await ingest(sessions, sources)
+        await record_fetch(sessions, len(sources), result.failed, datetime.now(UTC))
+        return result.stored
     finally:
         await engine.dispose()
 

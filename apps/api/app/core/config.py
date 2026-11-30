@@ -93,6 +93,10 @@ class Settings(BaseSettings):
         ]
     )
     news_fetch_interval_minutes: int = Field(default=15, ge=5, le=60)
+    # Reading news that was last fetched longer ago than this asks the worker to fetch now,
+    # at most once per gap however many people are reading.
+    news_stale_minutes: int = Field(default=5, ge=1, le=1440)
+    news_refresh_min_gap_seconds: int = Field(default=300, ge=60, le=3600)
     # Article text (title, summary, link) older than this, counted from when the article was
     # first seen, is removed daily and cannot be recovered. Dates, source and ratings are kept.
     # 0 keeps the text forever; a shorter period than 30 days is refused.

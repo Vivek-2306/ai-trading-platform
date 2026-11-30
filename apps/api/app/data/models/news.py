@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -110,6 +111,18 @@ class NewsScore(Base):
         deferred=True,
     )
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class NewsFetchState(Base):
+    """One row: when the news sources were last tried, and when that last worked."""
+
+    __tablename__ = "news_fetch_state"
+    __table_args__ = (CheckConstraint("id = 1", name="single_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    last_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_sources: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
 
 
 EMBEDDING_DIMENSIONS = 1024

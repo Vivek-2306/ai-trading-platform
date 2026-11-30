@@ -12,10 +12,11 @@ from typing import Any
 import pytest
 from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.data.models import NewsItem, NewsScore
+from app.data.models import NewsFetchState, NewsItem, NewsScore
 from app.news.feed import Cursor, kept_sources, read_page
+from app.news.refresh import record_fetch
 from app.news.scoring import PROMPT_VERSION
 from tests.integration.test_market_tables import _migrate, _run
 
@@ -230,6 +231,42 @@ def test_a_page_over_50000_articles_uses_indexes_and_is_quick(postgres_url: str)
                     plan = await connection.exec_driver_sql("EXPLAIN " + sql, parameters)
                     lines = "\n".join(row[0] for row in plan)
                     assert "Seq Scan on news_items" not in lines, f"{name}:\n{lines}"
+        finally:
+            await engine.dispose()
+
+    asyncio.run(go())
+
+
+def test_a_fetch_is_remembered_and_a_failed_one_keeps_the_last_success(
+    postgres_url: str,
+) -> None:
+    url = _database(postgres_url, "news_state")
+
+    async def go() -> None:
+        engine = create_async_engine(url)
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+
+        async def state() -> NewsFetchState | None:
+            async with sessions() as session:
+                return await session.get(NewsFetchState, 1)
+
+        def seen(row: NewsFetchState | None) -> tuple[datetime, datetime | None, list[str]]:
+            assert row is not None
+            return row.last_attempt_at, row.last_success_at, row.failed_sources
+
+        try:
+            await record_fetch(sessions, 0, [], T)
+            assert await state() is None  # no sources: nothing was tried
+            await record_fetch(sessions, 2, ["a", "b"], T)
+            assert seen(await state()) == (T, None, ["a", "b"])
+            later = T + timedelta(minutes=5)
+            await record_fetch(sessions, 2, ["a"], later)
+            assert seen(await state()) == (later, later, ["a"])
+            failed = later + timedelta(minutes=5)
+            await record_fetch(sessions, 2, ["a", "b"], failed)
+            assert seen(await state()) == (failed, later, ["a", "b"])
+            await record_fetch(sessions, 2, [], T)  # an older fetch finishing late
+            assert seen(await state()) == (failed, later, [])
         finally:
             await engine.dispose()
 

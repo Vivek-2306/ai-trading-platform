@@ -250,8 +250,9 @@ export interface paths {
         };
         /**
          * List news
-         * @description Newest first, from the database. Filtering by asset shows rated articles only. News
-         *     older than the retention period has no text any more and is not listed.
+         * @description Newest first, from the database: this never waits for a news source. If the saved news
+         *     is stale, a background fetch is requested. Filtering by asset shows rated articles only.
+         *     News older than the retention period has no text any more and is not listed.
          */
         get: operations["list_news_news_get"];
         put?: never;
@@ -850,6 +851,10 @@ export interface components {
             items: components["schemas"]["NewsOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Refreshing */
+            refreshing: boolean;
+            /** Updated At */
+            updated_at: string | null;
         };
         /** PaperResults */
         PaperResults: {

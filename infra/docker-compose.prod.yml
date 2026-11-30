@@ -35,6 +35,8 @@ x-api: &api
     # News. NEWS_RSS_FEEDS set to nothing turns RSS off.
     NEWS_RSS_FEEDS: ${NEWS_RSS_FEEDS-https://www.coindesk.com/arc/outboundfeeds/rss/,https://cointelegraph.com/rss,https://decrypt.co/feed}
     NEWS_FETCH_INTERVAL_MINUTES: ${NEWS_FETCH_INTERVAL_MINUTES:-15}
+    NEWS_STALE_MINUTES: ${NEWS_STALE_MINUTES:-5}
+    NEWS_REFRESH_MIN_GAP_SECONDS: ${NEWS_REFRESH_MIN_GAP_SECONDS:-300}
     NEWS_TEXT_RETENTION_DAYS: ${NEWS_TEXT_RETENTION_DAYS:-180}
     # AI spend cap and models. Every limit must be passed through here, or setting it in
     # prod.env has no effect.

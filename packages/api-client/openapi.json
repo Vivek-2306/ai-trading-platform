@@ -880,11 +880,29 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "refreshing": {
+            "title": "Refreshing",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "updated_at",
+          "refreshing"
         ],
         "title": "NewsPage",
         "type": "object"
@@ -2594,7 +2612,7 @@
     },
     "/news": {
       "get": {
-        "description": "Newest first, from the database. Filtering by asset shows rated articles only. News\nolder than the retention period has no text any more and is not listed.",
+        "description": "Newest first, from the database: this never waits for a news source. If the saved news\nis stale, a background fetch is requested. Filtering by asset shows rated articles only.\nNews older than the retention period has no text any more and is not listed.",
         "operationId": "list_news_news_get",
         "parameters": [
           {
