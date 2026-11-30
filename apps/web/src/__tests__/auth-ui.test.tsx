@@ -28,7 +28,15 @@ describe("AppShell", () => {
 
   it("gives a super admin everything", () => {
     render(<AppShell user={SUPER_ADMIN}>page</AppShell>);
-    expect(links()).toEqual(["Overview", "Charts", "Signals", "Backtests", "Paper", "Status"]);
+    expect(links()).toEqual([
+      "Overview",
+      "Charts",
+      "Signals",
+      "News",
+      "Backtests",
+      "Paper",
+      "Status",
+    ]);
     expect(screen.getByRole("link", { name: "Users" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });

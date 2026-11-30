@@ -21,6 +21,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - News API: `GET /news` (newest first, one page at a time, filters by asset and source, keyword search) and `GET /news/sources`, for every signed-in role, read from the database only (migration `0018` adds search and newest-first indexes) (AITP-109).
 - News is shown from the database at once, and reading stale news asks the worker to fetch in the background, at most once per `NEWS_REFRESH_MIN_GAP_SECONDS` however many people are reading. `GET /news` says when a source last answered and whether a fetch is on the way (migration `0019`, `NEWS_STALE_MINUTES`) (AITP-110).
 - News summaries: the one scoring call per article now also returns a short plain-text summary (prompt `news-v2`; ratings from `news-v1` are no longer used), made in advance within the spend cap. Without a key or budget the publisher's text is shown, and no web request can make a paid call (AITP-111).
+- News page (`/news`) for every signed-in role: saved news at once and an update after a background fetch, asset and source filters, keyword search, load more, and labels for AI-written text. With a seventh link, the navigation uses the bottom bar below 1024 px (AITP-112).
 
 ## [0.2.0] - 2026-11-30
 

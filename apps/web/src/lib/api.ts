@@ -2,6 +2,7 @@ import { createApiClient } from "@aitp/api-client";
 import { headers } from "next/headers";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import type { NewsFilters, NewsPage } from "@/lib/news";
 import { safeRequestId } from "@/lib/proxy-target";
 import { sessionToken } from "@/lib/session";
 
@@ -527,6 +528,40 @@ export async function getPaper(): Promise<{ results: PaperResults; trades: Paper
     };
   } catch (error) {
     logger.warn({ request_id: requestId, err: String(error) }, "paper_unavailable");
+    return null;
+  }
+}
+
+/** One page of stored news, or null if the API cannot answer. */
+export async function getNews(filters: NewsFilters, before?: string): Promise<NewsPage | null> {
+  const requestId = safeRequestId((await headers()).get("x-request-id"));
+  try {
+    const { data } = await (await serverApi()).GET("/news", {
+      params: { query: { ...filters, ...(before && { before }) } },
+      cache: "no-store",
+      headers: { "x-request-id": requestId },
+      signal: AbortSignal.timeout(8000),
+    });
+    return data ?? null;
+  } catch (error) {
+    // The error only: a search the owner typed does not belong in the logs.
+    logger.warn({ request_id: requestId, err: String(error) }, "news_unavailable");
+    return null;
+  }
+}
+
+/** Sources that have news to show, or null if the API cannot answer. */
+export async function getNewsSources(): Promise<string[] | null> {
+  const requestId = safeRequestId((await headers()).get("x-request-id"));
+  try {
+    const { data } = await (await serverApi()).GET("/news/sources", {
+      cache: "no-store",
+      headers: { "x-request-id": requestId },
+      signal: AbortSignal.timeout(6000),
+    });
+    return data ?? null;
+  } catch (error) {
+    logger.warn({ request_id: requestId, err: String(error) }, "news_sources_unavailable");
     return null;
   }
 }
