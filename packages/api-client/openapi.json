@@ -272,6 +272,69 @@
         "title": "CandlesResponse",
         "type": "object"
       },
+      "CheckOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "passed",
+          "detail"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CoverageOut": {
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "on_time": {
+            "title": "On Time",
+            "type": "integer"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeframe",
+          "expected",
+          "on_time",
+          "late",
+          "missing"
+        ],
+        "title": "CoverageOut",
+        "type": "object"
+      },
       "ExplanationOut": {
         "description": "AI commentary on the signal. It changes nothing, and it can be wrong.",
         "properties": {
@@ -624,6 +687,400 @@
         "title": "NewsLinkOut",
         "type": "object"
       },
+      "PaperResults": {
+        "properties": {
+          "by_series": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeriesOut"
+            },
+            "title": "By Series",
+            "type": "array"
+          },
+          "coverage": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "title": "Coverage",
+            "type": "array"
+          },
+          "gaps_skipped": {
+            "default": 0,
+            "title": "Gaps Skipped",
+            "type": "integer"
+          },
+          "not_opened": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Not Opened",
+            "type": "object"
+          },
+          "performance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerformanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperTestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "title": "PaperResults",
+        "type": "object"
+      },
+      "PaperTestOut": {
+        "properties": {
+          "capital": {
+            "title": "Capital",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "fee_pct": {
+            "title": "Fee Pct",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "settings_differ": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings Differ",
+            "type": "array"
+          },
+          "slippage_bps": {
+            "title": "Slippage Bps",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "strategy_fingerprint": {
+            "title": "Strategy Fingerprint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "ended_at",
+          "end_reason",
+          "capital",
+          "fee_pct",
+          "slippage_bps",
+          "rule_version",
+          "strategy_fingerprint",
+          "settings_differ"
+        ],
+        "title": "PaperTestOut",
+        "type": "object"
+      },
+      "PaperTradeOut": {
+        "properties": {
+          "entry_price": {
+            "title": "Entry Price",
+            "type": "string"
+          },
+          "entry_ts": {
+            "format": "date-time",
+            "title": "Entry Ts",
+            "type": "string"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "exit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Reason"
+          },
+          "exit_ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Ts"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Price"
+          },
+          "last_price_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Price At"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "symbol",
+          "timeframe",
+          "entry_ts",
+          "entry_price",
+          "quantity",
+          "stop",
+          "target"
+        ],
+        "title": "PaperTradeOut",
+        "type": "object"
+      },
+      "PaperTrades": {
+        "properties": {
+          "closed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PaperTradeOut"
+            },
+            "title": "Closed",
+            "type": "array"
+          },
+          "closed_total": {
+            "default": 0,
+            "title": "Closed Total",
+            "type": "integer"
+          },
+          "open": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PaperTradeOut"
+            },
+            "title": "Open",
+            "type": "array"
+          }
+        },
+        "title": "PaperTrades",
+        "type": "object"
+      },
+      "PerformanceOut": {
+        "description": "Where the account stands now. Not the verdict.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "benchmark_max_drawdown_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Max Drawdown Pct"
+          },
+          "benchmark_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Return Pct"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "closed_trades": {
+            "title": "Closed Trades",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "number"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "open_trades": {
+            "title": "Open Trades",
+            "type": "integer"
+          },
+          "prices_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices As Of"
+          },
+          "stale_prices": {
+            "title": "Stale Prices",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "as_of",
+          "days",
+          "closed_trades",
+          "open_trades",
+          "metrics",
+          "benchmark_return_pct",
+          "benchmark_max_drawdown_pct",
+          "checks",
+          "prices_as_of",
+          "stale_prices"
+        ],
+        "title": "PerformanceOut",
+        "type": "object"
+      },
       "PlanOut": {
         "description": "Prices as exact decimal strings.",
         "properties": {
@@ -828,6 +1285,34 @@
           "portfolio_tracked"
         ],
         "title": "RiskStatus",
+        "type": "object"
+      },
+      "SeriesOut": {
+        "properties": {
+          "closed_trades": {
+            "title": "Closed Trades",
+            "type": "integer"
+          },
+          "net_pnl": {
+            "title": "Net Pnl",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "timeframe",
+          "closed_trades",
+          "net_pnl"
+        ],
+        "title": "SeriesOut",
         "type": "object"
       },
       "SignalAction": {
@@ -1052,6 +1537,39 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerdictOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "decided_as_of": {
+            "format": "date-time",
+            "title": "Decided As Of",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "decided_as_of",
+          "recorded_at",
+          "checks"
+        ],
+        "title": "VerdictOut",
         "type": "object"
       },
       "VersionResponse": {
@@ -1493,6 +2011,131 @@
         "summary": "Readiness check",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/paper/results": {
+      "get": {
+        "description": "Simulated money. The pass rules were fixed before the test (docs/PAPER_TRADING.md).",
+        "operationId": "paper_results_paper_results_get",
+        "parameters": [
+          {
+            "description": "Defaults to the newest test",
+            "in": "query",
+            "name": "test_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the newest test",
+              "title": "Test Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No paper test with that id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Paper test results against the fixed pass rules",
+        "tags": [
+          "paper"
+        ]
+      }
+    },
+    "/paper/trades": {
+      "get": {
+        "operationId": "paper_trades_paper_trades_get",
+        "parameters": [
+          {
+            "description": "Defaults to the newest test",
+            "in": "query",
+            "name": "test_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the newest test",
+              "title": "Test Id"
+            }
+          },
+          {
+            "description": "Closed trades to return",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Closed trades to return",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperTrades"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No paper test with that id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open and closed paper trades",
+        "tags": [
+          "paper"
         ]
       }
     },

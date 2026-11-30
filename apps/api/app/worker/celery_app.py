@@ -64,6 +64,11 @@ def create_celery(settings: Settings) -> Celery:
                 "task": "app.worker.tasks.run_paper",
                 "schedule": crontab(minute="*/5"),
             },
+            # Offset from run-paper, so new fills are there. Off without Telegram settings.
+            "send-alerts": {
+                "task": "app.worker.tasks.send_alerts",
+                "schedule": crontab(minute="3-59/5"),
+            },
             "fetch-news": {
                 "task": "app.worker.tasks.fetch_news",
                 "schedule": crontab(minute=f"*/{settings.news_fetch_interval_minutes}"),

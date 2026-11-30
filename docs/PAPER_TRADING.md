@@ -102,9 +102,6 @@ would flatter the results. A paper BUY (and a SELL exit) instead fills at the op
 `RISK_MAX_OPEN_POSITIONS` caps the total. This differs from backtests, where each series has its own
 capital.
 
-The verdict, the benchmark and the downtime report below are **not built yet** (Phase 12b, AITP-98).
-The rules are fixed now so they cannot be shaped by results.
-
 **Pass rules**, over the whole account:
 
 1. At least 30 closed trades **and** at least 90 days since the start. Until both are true the
@@ -120,6 +117,34 @@ better day. Results per series are shown for information only.
 **Honesty rules:** a signal produced too late is recorded as missed, never filled afterwards. Time
 when the services were off is shown in the report. A passing paper test is not permission to trade
 real money.
+
+## How the verdict and report are worked out
+
+Built in `app/execution/report.py` (AITP-98, before any paper test existed). The rules above are
+unchanged; these are the details they left open.
+
+- **Decision time:** the later of day 90 and the close of the candle that completed the 30th trade. The
+  verdict uses only trades and prices known at that moment, so it does not matter when it is computed.
+- **Recorded** 26 hours later at the earliest, by the `run_paper` job, and only if the candles up to
+  the decision time were already stored before that run's paper step. A candle still missing then is
+  treated as never published, like in the engine, and the last price before it is used. The verdict
+  stores a fingerprint of the report code that applied the rules (that file is not frozen). One row per test in `paper_verdicts`, append-only. A test ended before its decision time is
+  **not judged**.
+- **Measures:** the backtest's own (`compute_metrics`) on an hourly equity curve. Open positions are
+  valued at the last 1-hour close less exit costs. "Exposure" is the share of hours with any position.
+- **Benchmark:** a third of the capital in each market at the open of its first 1-hour candle after
+  the start, with the same fee and slippage, valued like the account.
+- **No losing trade:** the profit factor is undefined; with a profit it counts as met.
+- **Ended tests:** the current figures run on until the last open position has closed. Coverage stops
+  at the end of the test.
+- **Old prices:** if any market's last 1-hour price is over 3 hours old, the page and report say so.
+- **Downtime:** for every candle close since the start, whether its signal was made within 60 minutes
+  (on time), later (late) or never (missing). BUYs that did not become trades are listed with why.
+
+See it with `python -m app.execution report`, `GET /paper/results` and `GET /paper/trades`. Amounts
+reveal your capital: **do not commit a generated report** to this public repository. The `/paper` web
+page has no login: **anyone with a `pnpm tunnel` link (or access to a deployed site) can see the paper
+trades and amounts.**
 
 ## How the account trades
 
@@ -155,6 +180,7 @@ uses a position slot and cash, and the loss limits cannot see the loss.
 ```bash
 cd apps/api
 uv run python -m app.execution status
+uv run python -m app.execution report
 uv run python -m app.execution start --yes                      # freezes capital and risk limits
 uv run python -m app.execution end --reason "why it ended"
 ```

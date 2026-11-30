@@ -394,3 +394,86 @@ export async function getBacktest(id: number): Promise<BacktestDetail | null | u
     return null;
   }
 }
+
+export type PaperCheck = { rule: string; passed: boolean | null; detail: string };
+
+/** Simulated trading. Money is an exact decimal string. `test` is null when none was started. */
+export type PaperResults = {
+  test: {
+    id: number;
+    started_at: string;
+    ended_at: string | null;
+    end_reason: string | null;
+    capital: string;
+    settings_differ: string[];
+  } | null;
+  status: "too_early" | "waiting_for_data" | "pass" | "fail" | "not_judged" | null;
+  warning: string | null;
+  performance: {
+    as_of: string;
+    days: number;
+    closed_trades: number;
+    open_trades: number;
+    metrics: BacktestMetrics;
+    benchmark_return_pct: number | null;
+    benchmark_max_drawdown_pct: number | null;
+    checks: PaperCheck[];
+    prices_as_of: string | null;
+    stale_prices: boolean;
+  } | null;
+  verdict: { status: string; decided_as_of: string; checks: PaperCheck[] } | null;
+  coverage: {
+    timeframe: string;
+    expected: number;
+    on_time: number;
+    late: number;
+    missing: number;
+  }[];
+  not_opened: Record<string, number>;
+  gaps_skipped: number;
+  by_series: { symbol: string; timeframe: string; closed_trades: number; net_pnl: string }[];
+};
+
+export type PaperTrade = {
+  id: number;
+  symbol: string;
+  timeframe: string;
+  entry_ts: string;
+  entry_price: string;
+  quantity: string;
+  stop: string;
+  target: string;
+  exit_ts: string | null;
+  exit_price: string | null;
+  exit_reason: string | null;
+  pnl: string | null;
+  last_price: string | null;
+  last_price_at: string | null;
+};
+
+export type PaperTrades = { open: PaperTrade[]; closed: PaperTrade[]; closed_total: number };
+
+/** Paper results and trades, or null if the API cannot answer. Server only: not proxied. */
+export async function getPaper(): Promise<{ results: PaperResults; trades: PaperTrades } | null> {
+  const requestId = safeRequestId((await headers()).get("x-request-id"));
+  const init = () => ({
+    cache: "no-store" as const,
+    headers: { "x-request-id": requestId },
+    signal: AbortSignal.timeout(10_000),
+  });
+  try {
+    const client = serverApi();
+    const [results, trades] = await Promise.all([
+      client.GET("/paper/results", init()),
+      client.GET("/paper/trades", init()),
+    ]);
+    if (!results.data || !trades.data) return null;
+    return {
+      results: results.data as unknown as PaperResults,
+      trades: trades.data as unknown as PaperTrades,
+    };
+  } catch (error) {
+    logger.warn({ request_id: requestId, err: String(error) }, "paper_unavailable");
+    return null;
+  }
+}

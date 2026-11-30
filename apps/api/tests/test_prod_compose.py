@@ -55,7 +55,7 @@ def test_every_setting_reaches_production_or_says_why_not(variable: str) -> None
         (cls, field, variable)
         for cls, field, variable in SETTINGS
         if variable not in {*NOT_PASSED, *FIXED, *OWN_DEFAULT, "GIT_SHA", "SENTRY_DSN"}
-        and not variable.endswith(("_API_KEY", "_TOKEN"))
+        and not variable.endswith(("_API_KEY", "_TOKEN", "_CHAT_ID"))
     ],
 )
 def test_production_defaults_match_the_code(

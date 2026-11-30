@@ -164,6 +164,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/paper/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paper test results against the fixed pass rules
+         * @description Simulated money. The pass rules were fixed before the test (docs/PAPER_TRADING.md).
+         */
+        get: operations["paper_results_paper_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paper/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open and closed paper trades */
+        get: operations["paper_trades_paper_trades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/risk/kill-switch": {
         parameters: {
             query?: never;
@@ -401,6 +438,28 @@ export interface components {
             next_before: string | null;
             timeframe: components["schemas"]["Timeframe"];
         };
+        /** CheckOut */
+        CheckOut: {
+            /** Detail */
+            detail: string;
+            /** Passed */
+            passed: boolean | null;
+            /** Rule */
+            rule: string;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /** Expected */
+            expected: number;
+            /** Late */
+            late: number;
+            /** Missing */
+            missing: number;
+            /** On Time */
+            on_time: number;
+            /** Timeframe */
+            timeframe: string;
+        };
         /**
          * ExplanationOut
          * @description AI commentary on the signal. It changes nothing, and it can be wrong.
@@ -535,6 +594,147 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PaperResults */
+        PaperResults: {
+            /**
+             * By Series
+             * @default []
+             */
+            by_series: components["schemas"]["SeriesOut"][];
+            /**
+             * Coverage
+             * @default []
+             */
+            coverage: components["schemas"]["CoverageOut"][];
+            /**
+             * Gaps Skipped
+             * @default 0
+             */
+            gaps_skipped: number;
+            /**
+             * Not Opened
+             * @default {}
+             */
+            not_opened: {
+                [key: string]: number;
+            };
+            performance?: components["schemas"]["PerformanceOut"] | null;
+            /** Status */
+            status?: string | null;
+            test?: components["schemas"]["PaperTestOut"] | null;
+            verdict?: components["schemas"]["VerdictOut"] | null;
+            /** Warning */
+            warning?: string | null;
+        };
+        /** PaperTestOut */
+        PaperTestOut: {
+            /** Capital */
+            capital: string;
+            /** End Reason */
+            end_reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Fee Pct */
+            fee_pct: string;
+            /** Id */
+            id: number;
+            /** Rule Version */
+            rule_version: string;
+            /** Settings Differ */
+            settings_differ: string[];
+            /** Slippage Bps */
+            slippage_bps: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Strategy Fingerprint */
+            strategy_fingerprint: string;
+        };
+        /** PaperTradeOut */
+        PaperTradeOut: {
+            /** Entry Price */
+            entry_price: string;
+            /**
+             * Entry Ts
+             * Format: date-time
+             */
+            entry_ts: string;
+            /** Exit Price */
+            exit_price?: string | null;
+            /** Exit Reason */
+            exit_reason?: string | null;
+            /** Exit Ts */
+            exit_ts?: string | null;
+            /** Id */
+            id: number;
+            /** Last Price */
+            last_price?: string | null;
+            /** Last Price At */
+            last_price_at?: string | null;
+            /** Pnl */
+            pnl?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Stop */
+            stop: string;
+            /** Symbol */
+            symbol: string;
+            /** Target */
+            target: string;
+            /** Timeframe */
+            timeframe: string;
+        };
+        /** PaperTrades */
+        PaperTrades: {
+            /**
+             * Closed
+             * @default []
+             */
+            closed: components["schemas"]["PaperTradeOut"][];
+            /**
+             * Closed Total
+             * @default 0
+             */
+            closed_total: number;
+            /**
+             * Open
+             * @default []
+             */
+            open: components["schemas"]["PaperTradeOut"][];
+        };
+        /**
+         * PerformanceOut
+         * @description Where the account stands now. Not the verdict.
+         */
+        PerformanceOut: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Benchmark Max Drawdown Pct */
+            benchmark_max_drawdown_pct: number | null;
+            /** Benchmark Return Pct */
+            benchmark_return_pct: number | null;
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Closed Trades */
+            closed_trades: number;
+            /** Days */
+            days: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Open Trades */
+            open_trades: number;
+            /** Prices As Of */
+            prices_as_of: string | null;
+            /** Stale Prices */
+            stale_prices: boolean;
+        };
         /**
          * PlanOut
          * @description Prices as exact decimal strings.
@@ -623,6 +823,17 @@ export interface components {
             portfolio_tracked: boolean;
             /** Recent Events */
             recent_events: components["schemas"]["KillSwitchEventOut"][];
+        };
+        /** SeriesOut */
+        SeriesOut: {
+            /** Closed Trades */
+            closed_trades: number;
+            /** Net Pnl */
+            net_pnl: string;
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
         };
         /**
          * SignalAction
@@ -721,6 +932,23 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerdictOut */
+        VerdictOut: {
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /**
+             * Decided As Of
+             * Format: date-time
+             */
+            decided_as_of: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Status */
+            status: string;
         };
         /** VersionResponse */
         VersionResponse: {
@@ -994,6 +1222,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+        };
+    };
+    paper_results_paper_results_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the newest test */
+                test_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperResults"];
+                };
+            };
+            /** @description No paper test with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paper_trades_paper_trades_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the newest test */
+                test_id?: number | null;
+                /** @description Closed trades to return */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperTrades"];
+                };
+            };
+            /** @description No paper test with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

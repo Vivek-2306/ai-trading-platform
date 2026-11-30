@@ -47,7 +47,8 @@ done
 
 echo
 echo "Open on your phone or tablet:  $url"
-echo "Reachable: /, /charts, /signals, /status, and the /api health, version and live-stream endpoints. Logs: $LOGDIR"
+echo "Reachable: /, /charts, /signals, /backtests, /paper, /status, and the /api health, version and live-stream endpoints. Logs: $LOGDIR"
+echo "No login: whoever has the link sees your signals, paper trades and amounts, including your capital."
 echo "The link is public while this runs. Press Ctrl+C to stop."
 # macOS ships bash 3.2 (no `wait -n`): poll until either process dies.
 while kill -0 "${pids[0]}" 2>/dev/null && kill -0 "${pids[1]}" 2>/dev/null; do sleep 2; done
