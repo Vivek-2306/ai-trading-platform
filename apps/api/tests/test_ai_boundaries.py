@@ -154,3 +154,32 @@ def test_only_fresh_risk_approved_buys_are_shortlisted(
 
 def test_gold_symbols_map_to_gold() -> None:
     assert [asset_of(s) for s in ("BTC/USDT", "PAXG/USDT", "XAU/USD")] == ["BTC", "GOLD", "GOLD"]
+
+
+def test_no_web_request_can_make_a_paid_call() -> None:
+    """Summaries are made in advance by the worker. The API may read what the AI wrote, but
+    holds nothing that can call it."""
+    forbidden = (
+        "app.ai",
+        "app.news.scoring.score_items",
+        "app.news.embeddings",
+        "app.worker.tasks",
+    )
+    api_files = [*sorted((APP / "api").rglob("*.py")), APP / "news" / "feed.py"]
+    offenders = [
+        f"{path.name}: {name}"
+        for path in api_files
+        for name in _imports(ast.parse(path.read_text()))
+        if name.startswith(forbidden)
+    ]
+    sent = [
+        node.args[0].value
+        for path in api_files
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "attr", "") == "send_task"
+        and isinstance(node.args[0], ast.Constant)
+    ]
+
+    assert offenders == []
+    assert sent == ["app.worker.tasks.fetch_news"]  # a free fetch, never scoring

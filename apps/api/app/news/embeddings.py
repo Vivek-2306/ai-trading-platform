@@ -65,7 +65,7 @@ async def unembedded(
     done = exists().where(NewsEmbedding.news_id == NewsItem.id, NewsEmbedding.model == model)
     rows = await session.execute(
         select(NewsItem)
-        .where(NewsItem.first_seen_at >= now - MAX_AGE, ~done)
+        .where(NewsItem.first_seen_at >= now - MAX_AGE, NewsItem.text_removed_at.is_(None), ~done)
         .order_by(NewsItem.first_seen_at.desc(), NewsItem.id.desc())
         .limit(limit)
     )

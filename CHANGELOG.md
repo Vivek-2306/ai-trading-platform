@@ -20,6 +20,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Article text (title, summary, link, AI summary, embeddings and the headline copies in signal explanations) is removed 180 days after the article was first seen (`NEWS_TEXT_RETENTION_DAYS`, daily job, migration `0017`). This cannot be undone. Dates, source, ratings, assets and the duplicate-check key stay, so a removed article is not stored again; database backups are not changed (AITP-108).
 - News API: `GET /news` (newest first, one page at a time, filters by asset and source, keyword search) and `GET /news/sources`, for every signed-in role, read from the database only (migration `0018` adds search and newest-first indexes) (AITP-109).
 - News is shown from the database at once, and reading stale news asks the worker to fetch in the background, at most once per `NEWS_REFRESH_MIN_GAP_SECONDS` however many people are reading. `GET /news` says when a source last answered and whether a fetch is on the way (migration `0019`, `NEWS_STALE_MINUTES`) (AITP-110).
+- News summaries: the one scoring call per article now also returns a short plain-text summary (prompt `news-v2`; ratings from `news-v1` are no longer used), made in advance within the spend cap. Without a key or budget the publisher's text is shown, and no web request can make a paid call (AITP-111).
 
 ## [0.2.0] - 2026-11-30
 

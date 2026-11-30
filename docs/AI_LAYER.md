@@ -1,6 +1,6 @@
 # AI layer
 
-The AI scores news and explains signals. **It never sizes or places an order**, and it cannot change a signal.
+The AI rates and summarises news and explains signals. **It never sizes or places an order**, and it cannot change a signal.
 
 ## Spend cap
 
@@ -43,11 +43,15 @@ amount does not fit, nothing is sent. Afterwards the reservation is replaced by 
 
 ## News scoring (`app/news/scoring.py`)
 
-- The bulk model rates each new article: `sentiment` (-1 to 1), `relevance` (0 to 1) and affected `assets`
-  (BTC, ETH, GOLD). The reply must match a fixed schema and the ranges; anything else is stored as `rejected`
+- One call to the bulk model per new article returns `sentiment` (-1 to 1), `relevance` (0 to 1), affected
+  `assets` (BTC, ETH, GOLD) and a summary of one or two sentences (`news-v2`). The summary is made in advance,
+  so opening the News page never makes a paid call. It is stored and shown as plain text. Without a key or
+  budget, for a rejected reply and for articles older than a day when scoring ran, the publisher's text is
+  shown instead. A summary can be wrong: the page labels it as AI-written and links to the article.
+  The reply must match a fixed schema and the ranges; anything else is stored as `rejected`
   and never repaired or paid for twice. A budget limit or three failed calls in a row end the run.
 - Article text is untrusted. It is sent as JSON data with an instruction not to follow anything in it. The
-  worst an article can do is skew its own scores: scoring has no tools, and scores never size or place orders.
+  worst an article can do is skew its own scores or put misleading words in its own summary: scoring has no tools, and scores never size or place orders.
 - Only articles first seen in the last 24 hours are scored. Older backlog stays unscored.
 - `visible_news(asset, as_of, window)` returns only articles **first seen and scored before** `as_of` (a
   candle's close time). Use it for anything that must not look ahead.

@@ -21,19 +21,22 @@ from app.worker.tasks import score_news
 from tests.ai_fakes import LIMITS, FakeTransport, MemoryLedger, reply
 
 NOW = datetime(2026, 11, 28, 12, tzinfo=UTC)
-GOOD = '{"sentiment": 0.5, "relevance": 0.8, "assets": ["BTC", "BTC"]}'
+GOOD = '{"sentiment": 0.5, "relevance": 0.8, "assets": ["BTC", "BTC"], "summary": "ETF news."}'
 
 
 @pytest.mark.parametrize(
     "data",
     [
-        {"sentiment": 1.5, "relevance": 0.5, "assets": []},
-        {"sentiment": 0, "relevance": -0.1, "assets": []},
-        {"sentiment": "0.5", "relevance": 0.5, "assets": []},
-        {"sentiment": float("nan"), "relevance": 0.5, "assets": []},
-        {"sentiment": 0, "relevance": 0.5, "assets": ["DOGE"]},
-        {"sentiment": 0, "relevance": 0.5, "assets": [], "action": "BUY"},
-        {"relevance": 0.5, "assets": []},
+        {"sentiment": 1.5, "relevance": 0.5, "assets": [], "summary": "s"},
+        {"sentiment": 0, "relevance": -0.1, "assets": [], "summary": "s"},
+        {"sentiment": "0.5", "relevance": 0.5, "assets": [], "summary": "s"},
+        {"sentiment": float("nan"), "relevance": 0.5, "assets": [], "summary": "s"},
+        {"sentiment": 0, "relevance": 0.5, "assets": ["DOGE"], "summary": "s"},
+        {"sentiment": 0, "relevance": 0.5, "assets": [], "summary": "s", "action": "BUY"},
+        {"relevance": 0.5, "assets": [], "summary": "s"},
+        {"sentiment": 0, "relevance": 0.5, "assets": []},
+        {"sentiment": 0, "relevance": 0.5, "assets": [], "summary": None},
+        {"sentiment": 0, "relevance": 0.5, "assets": [], "summary": "x" * 601},
     ],
 )
 def test_invalid_ratings_are_rejected_not_repaired(data: dict[str, Any]) -> None:
@@ -132,3 +135,35 @@ async def test_a_billed_but_unusable_reply_is_rejected_not_retried(
 
     assert (result.rejected, result.errors, result.stopped) == (5, 0, None)
     assert [news_id for news_id, _ in stored] == [0, 1, 2, 3, 4]
+
+
+def test_one_request_asks_for_the_ratings_and_the_summary_together() -> None:
+    request = build_request("claude-haiku-5-5", "t", "s", "rss:x")
+
+    assert set(request.schema["required"]) == {"sentiment", "relevance", "assets", "summary"}
+    assert "never tell the reader to buy or sell" in request.system
+    assert scoring.PROMPT_VERSION == "news-v2"
+
+
+async def test_the_summary_is_stored_as_plain_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    saved: dict[str, Any] = {}
+
+    class Session:
+        async def __aenter__(self) -> "Session":
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+        async def execute(self, statement: Any) -> None:
+            saved.update(statement.compile().params)
+
+        async def commit(self) -> None:
+            return None
+
+    hostile = "<img src=x onerror=alert(1)>Rates <b>held</b>.\x00<script>steal()</script>"
+    rating = Rating(sentiment=0.0, relevance=0.5, assets=[], summary=hostile)
+
+    await scoring._store(Session, 1, "m", rating, NOW)  # type: ignore[arg-type]
+
+    assert saved["summary"] == "Rates held ."
