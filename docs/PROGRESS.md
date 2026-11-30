@@ -70,7 +70,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-Phase 14: AITP-108 to 112 done (removal of old text, news API, background refresh, AI summaries, News page). Next AITP-113 (end-to-end checks and docs).
+Phase 14: AITP-108 to 113 done. Next: review, then the pull request into `develop`.
 
 Still true from earlier phases: Telegram delivery, the AI layer (no key yet), Finnhub and Voyage have
 not been called live.

@@ -80,6 +80,7 @@ Accounts, roles and recovery: [docs/AUTH.md](docs/AUTH.md).
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Sign-in and access](docs/AUTH.md)
+- [News: collection, AI summaries and how long text is kept](docs/NEWS.md)
 - [Tech stack](docs/TECH_STACK.md)
 - [Cost estimates](docs/COSTS.md)
 - [Risks and compliance](docs/RISKS_AND_COMPLIANCE.md)

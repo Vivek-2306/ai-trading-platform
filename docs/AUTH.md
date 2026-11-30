@@ -7,7 +7,7 @@ super admin creates accounts.
 
 | May | Super admin | Admin | Viewer |
 | --- | --- | --- | --- |
-| Market data, charts, live prices, signals, backtests, data quality | Yes | Yes | Yes |
+| Market data, charts, live prices, signals, backtests, news, data quality | Yes | Yes | Yes |
 | Capital, risk limits, position sizes, money amounts, paper trading | Yes | Yes | No |
 | Kill switch (switching off also needs the admin token) | Yes | Yes | No |
 | Manage users | Yes | No | No |

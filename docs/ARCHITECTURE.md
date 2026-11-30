@@ -63,6 +63,8 @@ locked out-of-sample period nobody tunes on.
   (1m → 5m → 1h → 1d), compression.
 - **PostgreSQL:** users, instruments, signals, trades, settings, audit log.
 - **pgvector:** embeddings of news and filings for LLM context search.
+- **News:** stored in PostgreSQL with full-text search; article text is removed after 180 days
+  (`docs/NEWS.md`).
 - **Redis:** latest prices, pub/sub to WebSocket, Celery broker.
 - **Object storage (S3 / Cloudflare R2):** model files, backtest reports, raw news archive.
 

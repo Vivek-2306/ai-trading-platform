@@ -20,6 +20,10 @@ Changing it is the owner's decision. Options:
 
 A new strategy name must not be used to get a later lock: that is choosing the lock to suit the test.
 
+## Old article text
+
+Article text is removed after the retention period (`docs/NEWS.md`). This comparison uses only times and ratings, which are kept. Removed articles cannot be rated again, and ratings from different prompt versions are never mixed.
+
 ## Data per case
 
 | Instrument | Timeframe | Tuning region ends | Rows with news | Result |

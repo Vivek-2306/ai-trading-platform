@@ -137,6 +137,7 @@ Update `docs/PROGRESS.md`: what was done, what's next, open questions, a session
 - `docs/TECH_STACK.md` — every package and why
 - `docs/COSTS.md` — monthly cost estimates by stage
 - `docs/AI_LAYER.md` — AI rules and the spend cap
+- `docs/NEWS.md` — News page, refresh, and removal of old article text
 - `docs/AUTH.md` — sign-in, roles, sessions; every new endpoint needs a permission
 - `docs/RISKS_AND_COMPLIANCE.md` — risks, India compliance notes, owner decisions
 - `docs/PLAN.md` — phases and tickets (filled by /plan-project)

@@ -31,6 +31,11 @@ from app.ml.protocol import FOLD_ARGS, STRATEGY_NAME, SYMBOLS, TIMEFRAMES
 from app.news.scoring import PROMPT_VERSION
 
 OUT = Path(__file__).parents[4] / "docs" / "NEWS_RESEARCH.md"
+REMOVAL_NOTE = (
+    "Article text is removed after the retention period (`docs/NEWS.md`). This comparison uses "
+    "only times and ratings, which are kept. Removed articles cannot be rated again, and ratings "
+    "from different prompt versions are never mixed."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +114,7 @@ def render(cases: list[Case], collection: Collection) -> str:
             "",
             "A new strategy name must not be used to get a later lock: that is choosing the lock to suit the test.",
         ]
+    lines += ["", "## Old article text", "", REMOVAL_NOTE]
     lines += [
         "",
         "## Data per case",
