@@ -27,8 +27,8 @@ pnpm --filter @aitp/web build >"$LOGDIR/build.log" 2>&1 || { cat "$LOGDIR/build.
 # Run next directly (not through pnpm) so stopping the script really stops the server.
 (cd apps/web && exec env NODE_ENV=production PORT="$PORT" NEXT_DIST_DIR="$NEXT_DIST_DIR" node_modules/.bin/next start) >"$LOGDIR/web.log" 2>&1 &
 pids+=($!)
-for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 && break; sleep 1; done
-curl -fs "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 || { echo "Web server did not start:"; cat "$LOGDIR/web.log"; exit 1; }
+for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:${PORT}/login" >/dev/null 2>&1 && break; sleep 1; done
+curl -fs "http://127.0.0.1:${PORT}/login" >/dev/null 2>&1 || { echo "Web server did not start:"; cat "$LOGDIR/web.log"; exit 1; }
 
 ngrok http "$PORT" --log=stdout --log-format=json >"$LOGDIR/ngrok.log" 2>&1 &
 pids+=($!)
@@ -47,8 +47,8 @@ done
 
 echo
 echo "Open on your phone or tablet:  $url"
-echo "Reachable: /, /charts, /signals, /backtests, /paper, /status, and the /api health, version and live-stream endpoints. Logs: $LOGDIR"
-echo "No login: whoever has the link sees your signals, paper trades and amounts, including your capital."
+echo "Reachable: the sign-in page, and after signing in the web pages; /api health, version and (signed in) the live stream. Logs: $LOGDIR"
+echo "Sign-in is required (docs/AUTH.md). Anyone with the link can try to sign in: use strong passwords."
 echo "The link is public while this runs. Press Ctrl+C to stop."
 # macOS ships bash 3.2 (no `wait -n`): poll until either process dies.
 while kill -0 "${pids[0]}" 2>/dev/null && kill -0 "${pids[1]}" 2>/dev/null; do sleep 2; done

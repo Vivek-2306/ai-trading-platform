@@ -69,10 +69,12 @@ uv run python -m app.risk.killswitch on  --reason "exchange outage"
 uv run python -m app.risk.killswitch off --reason "checked, all clear"
 ```
 
-API: `GET /risk/status`, `POST /risk/kill-switch {"active": true, "reason": "..."}`. Switching ON
-needs nothing. Switching OFF needs `RISK_ADMIN_TOKEN` (16+ characters) in the `X-Admin-Token`
-header; without a configured token, or with a wrong one, the answer is the same 401 (use the
-command line). The web proxy does not forward `/risk`. The signals API reads the kill switch
+API: `GET /risk/status`, `POST /risk/kill-switch {"active": true, "reason": "..."}`. Both need a
+signed-in super admin or admin (`AUTH.md`), and the switch records who used it. Switching OFF also
+needs `RISK_ADMIN_TOKEN` (16+ characters) in the `X-Admin-Token` header; without a configured
+token, or with a wrong one, the answer is the same 403 (use the command line). `GET
+/risk/kill-switch` tells any signed-in user only whether it is on. The web proxy does not forward
+`/risk`. The signals API reads the kill switch
 when it serves, so a BUY stored before the switch went on stops being actionable at once.
 
 ## Not built yet

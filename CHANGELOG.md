@@ -14,6 +14,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - User management API for the super admin (`/users`): list, create, change role, enable or disable, and reset a password. Temporary passwords are returned once; changes sign the user out; you cannot change your own account there, and the last active super admin cannot be removed (AITP-104).
 - Web sign-in: `/login`, forced and voluntary password change, sign out, and an HttpOnly `SameSite=Lax` session cookie (Secure over HTTPS). Signed-out visitors are sent to sign in and return only to a page of this site; every page checks access with the API. The dev server no longer logs server action arguments, which would have printed passwords (AITP-105).
 - The web app shows each role only what it may use: navigation, a `/users` page for the super admin, signals and backtests without amounts for viewers, and `GET /risk/kill-switch` so viewers still see the kill switch warning (AITP-106).
+- Sign-in documentation (`docs/AUTH.md`, ADR 0005); the tunnel warning and other notes no longer say there is no login (AITP-107).
 
 ## [0.2.0] - 2026-11-30
 

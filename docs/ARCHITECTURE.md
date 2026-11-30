@@ -68,6 +68,8 @@ locked out-of-sample period nobody tunes on.
 
 ## Security
 
+- Sign-in and roles: `docs/AUTH.md` and ADR 0005. Every API route has a permission, checked in the API.
+
 - Broker API keys encrypted at rest, backend-only, never sent to apps.
 - Secrets in a secrets manager (Doppler/Infisical); `.env` stays local, never committed.
 - Two-factor login required before live trading can be enabled.
