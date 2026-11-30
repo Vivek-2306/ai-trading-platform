@@ -1,11 +1,17 @@
 # Progress
 
-**Last updated:** 2026-11-24 (laptop)
+**Last updated:** 2026-11-30 (laptop)
 
 ## Current phase
 
-**Setup phases 1–6 are all merged into `develop`** (PRs #1–#6, #12). Waiting on the v0.1.0 release
-(`develop` → `main`). No feature phase yet: needs the owner's product decisions. See `docs/SETUP_REPORT.md`.
+**None.** Phases 1 to 12b are merged and closed; the last was Phase 12b (PR #26). Every phase in the
+current feature order is done. Pass rules for paper trading: `docs/PAPER_TRADING.md`.
+No paper test has been started.
+
+Results to remember: `rules-v2` has shown **no edge**. Locked test (2026-11-30, `docs/PAPER_TRADING.md`):
+1h failed on all three markets, 1d had too few trades; the `rules-v2` locks are now **used**. Phase 9b
+scalping: no-go (`docs/SCALPING_RESEARCH.md`). Phase 10 ML: no-go (`docs/ML_RESEARCH.md`; its own locks are
+unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## Last completed
 
@@ -57,29 +63,76 @@
 
 - Phase 5 merged (PR #6). Phase 6: AITP-30 pre-commit hooks (`pnpm hooks:install`), AITP-31 gitleaks in CI (full history clean), AITP-32 production Compose (web, API, worker, beat, db, redis, Caddy; verified locally, only Caddy exposed), AITP-33 quickstart verified from a fresh clone (`pnpm bootstrap`, `pnpm check`), AITP-34 branch protection script (4 required checks; `main` not strict so release PRs cannot deadlock), AITP-35 setup report + CHANGELOG 0.1.0.
 
+- Phase 7 (crypto and gold market data): AITP-41 candle tables (hypertable, NUMERIC, UTC), AITP-42 Binance adapter via ccxt, AITP-43 gold: PAXG/USDT default plus optional Twelve Data XAU/USD, AITP-44 backfill job, AITP-45 hourly update + market-hours-aware gap refill, AITP-46 data-quality checks + `/data/quality` + status page card, AITP-47 `/data/instruments` and `/data/candles`, AITP-48 web `/charts`. Verified live with real Binance data (BTC, ETH, PAXG all healthy). Review fixes: Twelve Data "no data" handling, throttling, NY-time market hours, key never in errors.
+
 ## In progress
 
-Phase 6 merged (PR #12, 2026-11-24). Release v0.1.0 PR pending (AITP-35 stays In Review until tagged).
+Nothing. After the PR #26 merge (2026-11-30) the worker and scheduler were restarted on the merged code;
+the paper and alert jobs each ran successfully once, and the local database is at migration `0015`.
+Phase 12b (AITP-98 … 100) added paper results with a one-time verdict, the `/paper` page and optional
+send-only Telegram alerts (`docs/ALERTS.md`).
+Telegram delivery has not been verified live. Nothing in the AI layer has been called live (no key yet);
+Finnhub and Voyage are also untested live.
+
+**Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
+tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
+the default is to leave news unevaluated. Related: locks are per strategy name and their start dates differ
+(`rules-v2` 1d locks from 2025-09-12, the ML research from 2026-02-05), so a new name can get a later boundary.
 
 ## Next up
 
-1. Release v0.1.0: PR `develop` → `main` (merge commit), then tag `v0.1.0` (`/release-phase release v0.1.0`).
-3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`, `SENTRY_DSN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`.
-4. Owner: answer the open product decisions below, then plan feature phases (`/plan-project`).
-5. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
+No new phase is planned or approved. The next ticket would be AITP-101.
 
-## Open questions (owner decisions)
+1. Owner, when ready: start the paper test (steps in `docs/PAPER_TRADING.md`; the worker, scheduler and
+   price stream must be running and the computer awake). Optional first: set up Telegram (`docs/ALERTS.md`)
+   and restart the worker and scheduler.
+2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
+3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
+   `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
+4. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
+5. Owner decision: release `develop` to `main`.
+6. Owner decision: how to protect the web app when it is shared or hosted. It has no login, so `/paper`
+   and `/signals` can show money amounts; add a login before putting it on a public server.
 
-- [ ] Personal tool only, or a public product later? (drives SEBI registration + data licences)
-- [ ] MVP markets: Indian equities + crypto first?
-- [ ] Indian broker: Zerodha (Kite Connect), Upstox or Angel One?
-- [ ] MVP hosting: low-cost server or AWS from day one?
-- [ ] Monthly budget ceiling for the MVP.
-- [ ] Mobile app phase (proposed: after web signals + paper trading).
+Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backtest → 9b scalping research → 10 ML → 11 news/AI → 12 paper trading.
 
-These are needed before feature phases, not before setup Phases 1–6.
+## Owner decisions (answered 2026-11-24)
+
+- [x] Personal tool only (no SEBI registration or data resale concerns for now; revisit if it ever goes public).
+- [x] MVP market: crypto first; Indian markets later.
+- [x] Indian broker: undecided, not urgent (only needed when Indian markets start).
+- [x] Hosting: a single server is enough; develop everything on Docker with free tiers, move to cloud plans later.
+- [x] Budget: near zero during development (free tiers + local Docker); paid plans only when moving to a server.
+- [x] Mobile app: after the web app.
 
 ## Known issues
+
+- Phase 9b limitations (deliberate, review-found): the backtest cooldown starts at the exit candle's open time
+  (about one candle shorter than configured); the daily trade cap counts an entry on its fill candle's UTC day
+  but checks on the decision candle's day (can exceed by one at midnight); the code fingerprint omits
+  `backtest/costs.py`, `risk/limits.py` and `scalping/research.py`. Not changed, because the scalping locks are spent
+  and the result (no-go) is far from any of these margins.
+
+- Phase 8a limitations (deliberate, to revisit): the signals trigger guards against mistakes but the table owner
+  can still disable it (a non-owner app role would fix that); a candle corrected by the REST overwrite after its
+  signal was stored leaves that signal's inputs slightly out of step (rare; the close is stored for comparison);
+  `GET /signals` orders by recorded id, not candle time; rules-v1 thresholds are untested guesses until Phase 9
+  backtests measure them; a long uptrend often reads as NO TRADE because RSI/Bollinger rules disagree with trend.
+
+- Phase 12a limitations: see `docs/PAPER_TRADING.md` (missing 1m candles, 1d stop seen only at the day's close, a
+  candle missing for 24 hours is skipped).
+
+- Phase 7b limitations (deliberate, to revisit): quiet minutes on thin symbols (e.g. PAXG) have no 1m candle
+  at all (Binance sends none), so the gap check reports them and the healer refetches them every 5 minutes;
+  the stream heartbeat is global (one busy symbol keeps it fresh); the SSE stream limit is global (50), not
+  per client; migration `0003` is not atomic (the aggregates are created outside a transaction, so a failed
+  run needs a manual fix); the ngrok tunnel was not re-tested because another tunnel (pid 65021) was
+  already running on this laptop.
+
+- Phase 7 limitations (deliberate, to revisit): exchange holidays for spot gold (Dec 25, Jan 1) show as
+  candle gaps and are re-fetched hourly; the chart shows only the newest 500 candles (no scroll-back yet);
+  `/data/quality` is uncached; the Twelve Data adapter has never been called live (needs a free key, then
+  check that an old `start_date` with `order=ASC` returns the oldest rows).
 
 - Old dev volume `aitp_db-data` (from the previous timescaledb-ha image) is unused; the owner
   can delete it with `docker volume rm aitp_db-data` (it only held an empty dev database).
@@ -92,4 +145,9 @@ These are needed before feature phases, not before setup Phases 1–6.
 | --- | --- | --- |
 | 2026-11-23 | laptop | Setup answers, prerequisites, plan doc, project memory files, Docker Compose decision |
 | 2026-11-23 | laptop | GitHub repo created; Notion phases/tickets DBs + 35 tickets; PLAN.md; working mode → Claude implements, owner reviews PRs |
+| 2026-11-28 | laptop | Phase 11 (AITP-87 … 92): news, spend-capped AI, explanations, news evaluation (inconclusive); review fixes |
+| 2026-11-30 | laptop | AITP-93: production Compose passes the risk settings |
+| 2026-11-30 | laptop | Phase 12a started; AITP-94: swing locked test judged once, no pass |
+| 2026-11-30 | laptop | AITP-95 … 97: paper account; review fixes; PR #25 merged |
+| 2026-11-30 | laptop | Phase 12b (AITP-98 … 100): paper results, web page, Telegram alerts; PR #26 merged; worker and scheduler restarted |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |

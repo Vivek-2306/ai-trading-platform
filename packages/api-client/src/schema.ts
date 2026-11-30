@@ -4,6 +4,126 @@
  */
 
 export interface paths {
+    "/backtests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List backtest runs
+         * @description Newest first. Past results with simulated costs: not a forecast and not advice.
+         */
+        get: operations["list_backtests_backtests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backtests/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One backtest run in full */
+        get: operations["get_backtest_backtests__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/candles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List candles
+         * @description The newest `limit` candles (oldest first). Page back in time with `next_before`.
+         */
+        get: operations["candles_data_candles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List instruments
+         * @description Every instrument we hold candles for, ordered by venue and symbol.
+         */
+        get: operations["instruments_data_instruments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data-quality report
+         * @description Per instrument and timeframe, over the last 30 days: missing candles (market-hours
+         *     aware), stale data, candles whose open or close lies outside high-low, and price spikes.
+         */
+        get: operations["quality_data_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live candle stream (SSE)
+         * @description Server-Sent Events. Each `candle` event is the forming 1-minute candle as JSON with
+         *     decimal-string prices: {"ts", "open", "high", "low", "close", "volume"}. A `: keepalive`
+         *     comment is sent every 15 seconds of silence.
+         */
+        get: operations["stream_data_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -44,6 +164,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/paper/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paper test results against the fixed pass rules
+         * @description Simulated money. The pass rules were fixed before the test (docs/PAPER_TRADING.md).
+         */
+        get: operations["paper_results_paper_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paper/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open and closed paper trades */
+        get: operations["paper_trades_paper_trades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risk/kill-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch the kill switch on or off
+         * @description ON needs nothing. OFF needs the admin token.
+         */
+        post: operations["change_kill_switch_risk_kill_switch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risk/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Risk limits and kill switch state
+         * @description The kill switch state with its recent changes, and the active risk limits.
+         */
+        get: operations["status_risk_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List signals
+         * @description Signals, newest recorded first. Filter by instrument, timeframe or action; page back with
+         *     `next_before_id`. Research output, not financial advice.
+         */
+        get: operations["list_signals_signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest signal per instrument and timeframe
+         * @description The newest signal for every instrument and timeframe that has one.
+         */
+        get: operations["latest_signals_signals_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/version": {
         parameters: {
             query?: never;
@@ -65,6 +303,189 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BacktestDetail */
+        BacktestDetail: {
+            /** Benchmark */
+            benchmark: {
+                [key: string]: unknown;
+            };
+            /** Candle Count */
+            candle_count: number;
+            /** Code Version */
+            code_version: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Config Hash */
+            config_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Data Fingerprint */
+            data_fingerprint: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Equity */
+            equity: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /**
+             * Range End
+             * Format: date-time
+             */
+            range_end: string;
+            /**
+             * Range Start
+             * Format: date-time
+             */
+            range_start: string;
+            /** Segment */
+            segment: string;
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
+            /** Trade Count */
+            trade_count: number;
+            /** Trades */
+            trades: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** BacktestSummary */
+        BacktestSummary: {
+            /** Benchmark */
+            benchmark: {
+                [key: string]: unknown;
+            };
+            /** Candle Count */
+            candle_count: number;
+            /** Code Version */
+            code_version: string;
+            /** Config Hash */
+            config_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /**
+             * Range End
+             * Format: date-time
+             */
+            range_end: string;
+            /**
+             * Range Start
+             * Format: date-time
+             */
+            range_start: string;
+            /** Segment */
+            segment: string;
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
+        };
+        /**
+         * CandleOut
+         * @description Prices are decimal strings in JSON, so no precision is lost.
+         */
+        CandleOut: {
+            /** Close */
+            close: string;
+            /** High */
+            high: string;
+            /** Low */
+            low: string;
+            /** Open */
+            open: string;
+            /**
+             * Ts
+             * Format: date-time
+             */
+            ts: string;
+            /** Volume */
+            volume: string;
+        };
+        /** CandlesResponse */
+        CandlesResponse: {
+            /** Candles */
+            candles: components["schemas"]["CandleOut"][];
+            /** Instrument Id */
+            instrument_id: number;
+            /** Next Before */
+            next_before: string | null;
+            timeframe: components["schemas"]["Timeframe"];
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Detail */
+            detail: string;
+            /** Passed */
+            passed: boolean | null;
+            /** Rule */
+            rule: string;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /** Expected */
+            expected: number;
+            /** Late */
+            late: number;
+            /** Missing */
+            missing: number;
+            /** On Time */
+            on_time: number;
+            /** Timeframe */
+            timeframe: string;
+        };
+        /**
+         * ExplanationOut
+         * @description AI commentary on the signal. It changes nothing, and it can be wrong.
+         */
+        ExplanationOut: {
+            /** Case For */
+            case_for: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Model */
+            model: string;
+            /** News */
+            news: components["schemas"]["NewsLinkOut"][];
+            /** Risks */
+            risks: string[];
+            /** Summary */
+            summary: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -72,6 +493,272 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** InstrumentOut */
+        InstrumentOut: {
+            /** Active */
+            active: boolean;
+            /** Asset Class */
+            asset_class: string;
+            /** Id */
+            id: number;
+            /** Symbol */
+            symbol: string;
+            /** Venue */
+            venue: string;
+        };
+        /** InstrumentQuality */
+        InstrumentQuality: {
+            /** Candles */
+            candles: number;
+            /** Gap Runs */
+            gap_runs: number;
+            /** Inconsistent Candles */
+            inconsistent_candles: number;
+            /** Latest */
+            latest: string | null;
+            /** Missing Candles */
+            missing_candles: number;
+            /** Ok */
+            ok: boolean;
+            /** Spikes */
+            spikes: number;
+            /** Stale */
+            stale: boolean;
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
+            /** Venue */
+            venue: string;
+        };
+        /** KillSwitchEventOut */
+        KillSwitchEventOut: {
+            /** Active */
+            active: boolean;
+            /** Actor */
+            actor: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string;
+        };
+        /** KillSwitchOut */
+        KillSwitchOut: {
+            /** Active */
+            active: boolean;
+            /** Actor */
+            actor?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Since */
+            since?: string | null;
+        };
+        /** KillSwitchRequest */
+        KillSwitchRequest: {
+            /** Active */
+            active: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** LimitsOut */
+        LimitsOut: {
+            /** Capital */
+            capital: string;
+            /** Max Capital Share Pct */
+            max_capital_share_pct: string;
+            /** Max Daily Loss Pct */
+            max_daily_loss_pct: string;
+            /** Max Open Positions */
+            max_open_positions: number;
+            /** Max Stop Distance Pct */
+            max_stop_distance_pct: string;
+            /** Min Risk Reward */
+            min_risk_reward: string;
+            /** Risk Per Trade Pct */
+            risk_per_trade_pct: string;
+            /** Stop Atr Multiple */
+            stop_atr_multiple: string;
+            /** Target Atr Multiple */
+            target_atr_multiple: string;
+        };
+        /** NewsLinkOut */
+        NewsLinkOut: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** PaperResults */
+        PaperResults: {
+            /**
+             * By Series
+             * @default []
+             */
+            by_series: components["schemas"]["SeriesOut"][];
+            /**
+             * Coverage
+             * @default []
+             */
+            coverage: components["schemas"]["CoverageOut"][];
+            /**
+             * Gaps Skipped
+             * @default 0
+             */
+            gaps_skipped: number;
+            /**
+             * Not Opened
+             * @default {}
+             */
+            not_opened: {
+                [key: string]: number;
+            };
+            performance?: components["schemas"]["PerformanceOut"] | null;
+            /** Status */
+            status?: string | null;
+            test?: components["schemas"]["PaperTestOut"] | null;
+            verdict?: components["schemas"]["VerdictOut"] | null;
+            /** Warning */
+            warning?: string | null;
+        };
+        /** PaperTestOut */
+        PaperTestOut: {
+            /** Capital */
+            capital: string;
+            /** End Reason */
+            end_reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Fee Pct */
+            fee_pct: string;
+            /** Id */
+            id: number;
+            /** Rule Version */
+            rule_version: string;
+            /** Settings Differ */
+            settings_differ: string[];
+            /** Slippage Bps */
+            slippage_bps: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Strategy Fingerprint */
+            strategy_fingerprint: string;
+        };
+        /** PaperTradeOut */
+        PaperTradeOut: {
+            /** Entry Price */
+            entry_price: string;
+            /**
+             * Entry Ts
+             * Format: date-time
+             */
+            entry_ts: string;
+            /** Exit Price */
+            exit_price?: string | null;
+            /** Exit Reason */
+            exit_reason?: string | null;
+            /** Exit Ts */
+            exit_ts?: string | null;
+            /** Id */
+            id: number;
+            /** Last Price */
+            last_price?: string | null;
+            /** Last Price At */
+            last_price_at?: string | null;
+            /** Pnl */
+            pnl?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Stop */
+            stop: string;
+            /** Symbol */
+            symbol: string;
+            /** Target */
+            target: string;
+            /** Timeframe */
+            timeframe: string;
+        };
+        /** PaperTrades */
+        PaperTrades: {
+            /**
+             * Closed
+             * @default []
+             */
+            closed: components["schemas"]["PaperTradeOut"][];
+            /**
+             * Closed Total
+             * @default 0
+             */
+            closed_total: number;
+            /**
+             * Open
+             * @default []
+             */
+            open: components["schemas"]["PaperTradeOut"][];
+        };
+        /**
+         * PerformanceOut
+         * @description Where the account stands now. Not the verdict.
+         */
+        PerformanceOut: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Benchmark Max Drawdown Pct */
+            benchmark_max_drawdown_pct: number | null;
+            /** Benchmark Return Pct */
+            benchmark_return_pct: number | null;
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Closed Trades */
+            closed_trades: number;
+            /** Days */
+            days: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Open Trades */
+            open_trades: number;
+            /** Prices As Of */
+            prices_as_of: string | null;
+            /** Stale Prices */
+            stale_prices: boolean;
+        };
+        /**
+         * PlanOut
+         * @description Prices as exact decimal strings.
+         */
+        PlanOut: {
+            /** Entry */
+            entry: string;
+            /** Reward Per Unit */
+            reward_per_unit: string;
+            /** Risk Per Unit */
+            risk_per_unit: string;
+            /** Risk Reward */
+            risk_reward: string;
+            /** Stop */
+            stop: string;
+            /** Target */
+            target: string;
+        };
+        /** QualityResponse */
+        QualityResponse: {
+            /** Instruments */
+            instruments: components["schemas"]["InstrumentQuality"][];
+            /** Ok */
+            ok: boolean;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -85,6 +772,184 @@ export interface components {
              */
             status: "ready" | "not_ready";
         };
+        /** ReasonOut */
+        ReasonOut: {
+            /** Code */
+            code: string;
+            /** Direction */
+            direction: string;
+            /** Text */
+            text: string;
+            /**
+             * Weight
+             * @default 0
+             */
+            weight: number;
+        };
+        /**
+         * RiskOut
+         * @description The risk engine's verdict on a signal.
+         */
+        RiskOut: {
+            /**
+             * Assessed
+             * @default false
+             */
+            assessed: boolean;
+            /**
+             * Kill Switch
+             * @default false
+             */
+            kill_switch: boolean;
+            plan?: components["schemas"]["PlanOut"] | null;
+            /**
+             * Portfolio Tracked
+             * @default false
+             */
+            portfolio_tracked: boolean;
+            rules_action?: components["schemas"]["SignalAction"] | null;
+            size?: components["schemas"]["SizeOut"] | null;
+            /**
+             * Vetoes
+             * @default []
+             */
+            vetoes: components["schemas"]["VetoOut"][];
+        };
+        /** RiskStatus */
+        RiskStatus: {
+            kill_switch: components["schemas"]["KillSwitchOut"];
+            limits: components["schemas"]["LimitsOut"];
+            /** Portfolio Tracked */
+            portfolio_tracked: boolean;
+            /** Recent Events */
+            recent_events: components["schemas"]["KillSwitchEventOut"][];
+        };
+        /** SeriesOut */
+        SeriesOut: {
+            /** Closed Trades */
+            closed_trades: number;
+            /** Net Pnl */
+            net_pnl: string;
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
+        };
+        /**
+         * SignalAction
+         * @enum {string}
+         */
+        SignalAction: "BUY" | "SELL" | "HOLD" | "NO_TRADE";
+        /** SignalOut */
+        SignalOut: {
+            action: components["schemas"]["SignalAction"];
+            /**
+             * Actionable
+             * @default false
+             */
+            actionable: boolean;
+            /**
+             * Candle Ts
+             * Format: date-time
+             */
+            candle_ts: string;
+            /** Confidence */
+            confidence: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            explanation?: components["schemas"]["ExplanationOut"] | null;
+            /** Id */
+            id: number;
+            /** Inputs */
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** Instrument Id */
+            instrument_id: number;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+            /**
+             * @default {
+             *       "assessed": false,
+             *       "kill_switch": false,
+             *       "portfolio_tracked": false,
+             *       "vetoes": []
+             *     }
+             */
+            risk: components["schemas"]["RiskOut"];
+            /** Rule Version */
+            rule_version: string;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
+            /** Venue */
+            venue: string;
+        };
+        /** SignalsResponse */
+        SignalsResponse: {
+            /** Next Before Id */
+            next_before_id: number | null;
+            /** Signals */
+            signals: components["schemas"]["SignalOut"][];
+        };
+        /** SizeOut */
+        SizeOut: {
+            /** Capital Share Pct */
+            capital_share_pct: string;
+            /** Limited By */
+            limited_by: string;
+            /** Notional */
+            notional: string;
+            /** Quantity */
+            quantity: string;
+            /** Risk Amount */
+            risk_amount: string;
+        };
+        /**
+         * Timeframe
+         * @description Candle sizes. The value is what is stored in the database.
+         * @enum {string}
+         */
+        Timeframe: "1m" | "5m" | "1h" | "1d";
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
+        /** VerdictOut */
+        VerdictOut: {
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /**
+             * Decided As Of
+             * Format: date-time
+             */
+            decided_as_of: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Status */
+            status: string;
+        };
         /** VersionResponse */
         VersionResponse: {
             /** Environment */
@@ -96,6 +961,13 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** VetoOut */
+        VetoOut: {
+            /** Code */
+            code: string;
+            /** Text */
+            text: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -105,6 +977,206 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_backtests_backtests_get: {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                timeframe?: components["schemas"]["Timeframe"] | null;
+                segment?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacktestSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_backtest_backtests__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacktestDetail"];
+                };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candles_data_candles_get: {
+        parameters: {
+            query: {
+                instrument_id: number;
+                timeframe: components["schemas"]["Timeframe"];
+                limit?: number;
+                /** @description Only candles opened before this time */
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandlesResponse"];
+                };
+            };
+            /** @description Unknown instrument */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instruments_data_instruments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentOut"][];
+                };
+            };
+        };
+    };
+    quality_data_quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityResponse"];
+                };
+            };
+        };
+    };
+    stream_data_stream_get: {
+        parameters: {
+            query: {
+                /** @description e.g. BTC/USDT */
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-Sent Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Unknown symbol */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many open streams */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -150,6 +1222,203 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+        };
+    };
+    paper_results_paper_results_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the newest test */
+                test_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperResults"];
+                };
+            };
+            /** @description No paper test with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paper_trades_paper_trades_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the newest test */
+                test_id?: number | null;
+                /** @description Closed trades to return */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperTrades"];
+                };
+            };
+            /** @description No paper test with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_kill_switch_risk_kill_switch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-admin-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KillSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillSwitchOut"];
+                };
+            };
+            /** @description Switching off needs the admin token (or use the command line) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_risk_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskStatus"];
+                };
+            };
+        };
+    };
+    list_signals_signals_get: {
+        parameters: {
+            query?: {
+                instrument_id?: number | null;
+                timeframe?: components["schemas"]["Timeframe"] | null;
+                action?: components["schemas"]["SignalAction"] | null;
+                limit?: number;
+                before_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_signals_signals_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalOut"][];
                 };
             };
         };

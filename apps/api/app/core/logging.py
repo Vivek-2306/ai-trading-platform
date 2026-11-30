@@ -46,6 +46,8 @@ _COUNTER_HINT = "tokens"
 # Secrets that sit inside text: URLs with a password, bearer tokens, key=value pairs.
 _SECRET_IN_TEXT = (
     (re.compile(r"(://[^/\s:@]+:)[^@\s/]+@"), r"\1" + REDACTED + "@"),
+    # Telegram puts the bot token in the path, and HTTP libraries log URLs.
+    (re.compile(r"(api\.telegram\.org/bot)[^/\s\"']+"), r"\1" + REDACTED),
     (re.compile(r"(?i)\b(bearer\s+)\S+"), r"\1" + REDACTED),
     (re.compile(r"(?i)\b((?:token|api_?key|password|secret)=)[^&\s]+"), r"\1" + REDACTED),
 )

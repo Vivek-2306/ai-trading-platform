@@ -6,6 +6,467 @@
   },
   "item": [
     {
+      "name": "backtests",
+      "item": [
+        {
+          "name": "List backtest runs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ],
+              "variable": []
+            },
+            "description": "List backtest runs\n\nNewest first. Past results with simulated costs: not a forecast and not advice.\n\nDocumented responses: 200, 422"
+          }
+        },
+        {
+          "name": "One backtest run in full",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests/:run_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests",
+                ":run_id"
+              ],
+              "variable": [
+                {
+                  "key": "run_id",
+                  "value": "",
+                  "description": "path parameter"
+                }
+              ]
+            },
+            "description": "One backtest run in full\n\nDocumented responses: 200, 404, 422"
+          }
+        }
+      ]
+    },
+    {
+      "name": "data",
+      "item": [
+        {
+          "name": "List candles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/data/candles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "data",
+                "candles"
+              ],
+              "variable": []
+            },
+            "description": "List candles\n\nThe newest `limit` candles (oldest first). Page back in time with `next_before`.\n\nDocumented responses: 200, 404, 422"
+          }
+        },
+        {
+          "name": "List instruments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/data/instruments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "data",
+                "instruments"
+              ],
+              "variable": []
+            },
+            "description": "List instruments\n\nEvery instrument we hold candles for, ordered by venue and symbol.\n\nDocumented responses: 200"
+          }
+        },
+        {
+          "name": "Data-quality report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/data/quality",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "data",
+                "quality"
+              ],
+              "variable": []
+            },
+            "description": "Data-quality report\n\nPer instrument and timeframe, over the last 30 days: missing candles (market-hours\naware), stale data, candles whose open or close lies outside high-low, and price spikes.\n\nDocumented responses: 200"
+          }
+        },
+        {
+          "name": "Live candle stream (SSE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/data/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "data",
+                "stream"
+              ],
+              "variable": []
+            },
+            "description": "Live candle stream (SSE)\n\nServer-Sent Events. Each `candle` event is the forming 1-minute candle as JSON with\ndecimal-string prices: {\"ts\", \"open\", \"high\", \"low\", \"close\", \"volume\"}. A `: keepalive`\ncomment is sent every 15 seconds of silence.\n\nDocumented responses: 200, 404, 422, 503"
+          }
+        }
+      ]
+    },
+    {
+      "name": "paper",
+      "item": [
+        {
+          "name": "Paper test results against the fixed pass rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/paper/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paper",
+                "results"
+              ],
+              "variable": []
+            },
+            "description": "Paper test results against the fixed pass rules\n\nSimulated money. The pass rules were fixed before the test (docs/PAPER_TRADING.md).\n\nDocumented responses: 200, 404, 422"
+          }
+        },
+        {
+          "name": "Open and closed paper trades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/paper/trades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paper",
+                "trades"
+              ],
+              "variable": []
+            },
+            "description": "Open and closed paper trades\n\nDocumented responses: 200, 404, 422"
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk",
+      "item": [
+        {
+          "name": "Switch the kill switch on or off",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/risk/kill-switch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "risk",
+                "kill-switch"
+              ],
+              "variable": []
+            },
+            "description": "Switch the kill switch on or off\n\nON needs nothing. OFF needs the admin token.\n\nDocumented responses: 200, 401, 422"
+          }
+        },
+        {
+          "name": "Risk limits and kill switch state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/risk/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "risk",
+                "status"
+              ],
+              "variable": []
+            },
+            "description": "Risk limits and kill switch state\n\nThe kill switch state with its recent changes, and the active risk limits.\n\nDocumented responses: 200"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signals",
+      "item": [
+        {
+          "name": "List signals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signals"
+              ],
+              "variable": []
+            },
+            "description": "List signals\n\nSignals, newest recorded first. Filter by instrument, timeframe or action; page back with\n`next_before_id`. Research output, not financial advice.\n\nDocumented responses: 200, 422"
+          }
+        },
+        {
+          "name": "Latest signal per instrument and timeframe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signals/latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signals",
+                "latest"
+              ],
+              "variable": []
+            },
+            "description": "Latest signal per instrument and timeframe\n\nThe newest signal for every instrument and timeframe that has one.\n\nDocumented responses: 200"
+          }
+        }
+      ]
+    },
+    {
       "name": "system",
       "item": [
         {

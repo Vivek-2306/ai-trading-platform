@@ -25,5 +25,9 @@ def init_error_reporting(settings: Settings) -> bool:
         max_request_body_size="never",
         before_send=_scrub,
         before_breadcrumb=_scrub,
+        # Nothing about this app travels to the services it calls, and no variable values
+        # (which could hold a secret) travel to Sentry.
+        trace_propagation_targets=[],
+        data_collection={"stack_frame_variables": False},
     )
     return True

@@ -28,6 +28,43 @@ x-api: &api
     SENTRY_DSN: ${SENTRY_DSN:-}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+    TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+    FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    # News. NEWS_RSS_FEEDS set to nothing turns RSS off.
+    NEWS_RSS_FEEDS: ${NEWS_RSS_FEEDS-https://www.coindesk.com/arc/outboundfeeds/rss/,https://cointelegraph.com/rss,https://decrypt.co/feed}
+    NEWS_FETCH_INTERVAL_MINUTES: ${NEWS_FETCH_INTERVAL_MINUTES:-15}
+    # AI spend cap and models. Every limit must be passed through here, or setting it in
+    # prod.env has no effect.
+    AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-5}
+    AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-0.50}
+    AI_MAX_EXPLANATIONS_PER_DAY: ${AI_MAX_EXPLANATIONS_PER_DAY:-5}
+    AI_MAX_NEWS_SCORED_PER_DAY: ${AI_MAX_NEWS_SCORED_PER_DAY:-300}
+    AI_MAX_EMBEDDING_BATCHES_PER_DAY: ${AI_MAX_EMBEDDING_BATCHES_PER_DAY:-100}
+    AI_MODEL_BULK: ${AI_MODEL_BULK:-claude-haiku-5-5}
+    AI_MODEL_REASONING: ${AI_MODEL_REASONING:-claude-opus-5-5}
+    AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-voyage-4-lite}
+    CANDLE_1M_RETENTION_DAYS: ${CANDLE_1M_RETENTION_DAYS:-90}
+    DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-5}
+    DEPENDENCY_TIMEOUT_SECONDS: ${DEPENDENCY_TIMEOUT_SECONDS:-2.0}
+    HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-60}
+    TASK_VISIBILITY_TIMEOUT_SECONDS: ${TASK_VISIBILITY_TIMEOUT_SECONDS:-21600}
+    # Risk limits. Every one must be passed through here, or setting it in prod.env has no
+    # effect. Out-of-range values stop the app at startup (see app/risk/limits.py).
+    RISK_CAPITAL: ${RISK_CAPITAL:-1000}
+    RISK_RISK_PER_TRADE_PCT: ${RISK_RISK_PER_TRADE_PCT:-0.5}
+    RISK_MAX_CAPITAL_SHARE_PCT: ${RISK_MAX_CAPITAL_SHARE_PCT:-20}
+    RISK_MAX_DAILY_LOSS_PCT: ${RISK_MAX_DAILY_LOSS_PCT:-2}
+    RISK_MAX_OPEN_POSITIONS: ${RISK_MAX_OPEN_POSITIONS:-3}
+    RISK_MAX_TRADES_PER_DAY: ${RISK_MAX_TRADES_PER_DAY:-20}
+    RISK_COOLDOWN_AFTER_LOSSES: ${RISK_COOLDOWN_AFTER_LOSSES:-3}
+    RISK_COOLDOWN_MINUTES: ${RISK_COOLDOWN_MINUTES:-60}
+    RISK_MIN_RISK_REWARD: ${RISK_MIN_RISK_REWARD:-1.5}
+    RISK_STOP_ATR_MULTIPLE: ${RISK_STOP_ATR_MULTIPLE:-1.5}
+    RISK_TARGET_ATR_MULTIPLE: ${RISK_TARGET_ATR_MULTIPLE:-3}
+    RISK_MAX_STOP_DISTANCE_PCT: ${RISK_MAX_STOP_DISTANCE_PCT:-10}
+    RISK_ADMIN_TOKEN: ${RISK_ADMIN_TOKEN:-}
   depends_on:
     db: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -90,6 +127,22 @@ services:
       start_period: 20s
       retries: 3
     command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # Live market data: streams 1-minute candles from Binance. Healthy while it keeps
+  # refreshing its Redis heartbeat. Restarts on its own after a crash.
+  stream:
+    <<: *api
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.stream.health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    command: ["python", "-m", "app.stream"]
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }

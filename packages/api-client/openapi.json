@@ -1,6 +1,402 @@
 {
   "components": {
     "schemas": {
+      "BacktestDetail": {
+        "properties": {
+          "benchmark": {
+            "additionalProperties": true,
+            "title": "Benchmark",
+            "type": "object"
+          },
+          "candle_count": {
+            "title": "Candle Count",
+            "type": "integer"
+          },
+          "code_version": {
+            "title": "Code Version",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "config_hash": {
+            "title": "Config Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_fingerprint": {
+            "title": "Data Fingerprint",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "equity": {
+            "additionalProperties": true,
+            "title": "Equity",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "range_end": {
+            "format": "date-time",
+            "title": "Range End",
+            "type": "string"
+          },
+          "range_start": {
+            "format": "date-time",
+            "title": "Range Start",
+            "type": "string"
+          },
+          "segment": {
+            "title": "Segment",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "trade_count": {
+            "title": "Trade Count",
+            "type": "integer"
+          },
+          "trades": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Trades",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "symbol",
+          "timeframe",
+          "strategy",
+          "segment",
+          "config_hash",
+          "range_start",
+          "range_end",
+          "candle_count",
+          "code_version",
+          "metrics",
+          "benchmark",
+          "config",
+          "data_fingerprint",
+          "trades",
+          "trade_count",
+          "equity",
+          "details"
+        ],
+        "title": "BacktestDetail",
+        "type": "object"
+      },
+      "BacktestSummary": {
+        "properties": {
+          "benchmark": {
+            "additionalProperties": true,
+            "title": "Benchmark",
+            "type": "object"
+          },
+          "candle_count": {
+            "title": "Candle Count",
+            "type": "integer"
+          },
+          "code_version": {
+            "title": "Code Version",
+            "type": "string"
+          },
+          "config_hash": {
+            "title": "Config Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "range_end": {
+            "format": "date-time",
+            "title": "Range End",
+            "type": "string"
+          },
+          "range_start": {
+            "format": "date-time",
+            "title": "Range Start",
+            "type": "string"
+          },
+          "segment": {
+            "title": "Segment",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "symbol",
+          "timeframe",
+          "strategy",
+          "segment",
+          "config_hash",
+          "range_start",
+          "range_end",
+          "candle_count",
+          "code_version",
+          "metrics",
+          "benchmark"
+        ],
+        "title": "BacktestSummary",
+        "type": "object"
+      },
+      "CandleOut": {
+        "description": "Prices are decimal strings in JSON, so no precision is lost.",
+        "properties": {
+          "close": {
+            "title": "Close",
+            "type": "string"
+          },
+          "high": {
+            "title": "High",
+            "type": "string"
+          },
+          "low": {
+            "title": "Low",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ts",
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "title": "CandleOut",
+        "type": "object"
+      },
+      "CandlesResponse": {
+        "properties": {
+          "candles": {
+            "items": {
+              "$ref": "#/components/schemas/CandleOut"
+            },
+            "title": "Candles",
+            "type": "array"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "integer"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          },
+          "timeframe": {
+            "$ref": "#/components/schemas/Timeframe"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "timeframe",
+          "candles",
+          "next_before"
+        ],
+        "title": "CandlesResponse",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "passed",
+          "detail"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CoverageOut": {
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "on_time": {
+            "title": "On Time",
+            "type": "integer"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeframe",
+          "expected",
+          "on_time",
+          "late",
+          "missing"
+        ],
+        "title": "CoverageOut",
+        "type": "object"
+      },
+      "ExplanationOut": {
+        "description": "AI commentary on the signal. It changes nothing, and it can be wrong.",
+        "properties": {
+          "case_for": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Case For",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsLinkOut"
+            },
+            "title": "News",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "case_for",
+          "risks",
+          "news",
+          "model",
+          "created_at"
+        ],
+        "title": "ExplanationOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -13,6 +409,736 @@
           "status"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "InstrumentOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "asset_class": {
+            "title": "Asset Class",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "venue": {
+            "title": "Venue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "venue",
+          "symbol",
+          "asset_class",
+          "active"
+        ],
+        "title": "InstrumentOut",
+        "type": "object"
+      },
+      "InstrumentQuality": {
+        "properties": {
+          "candles": {
+            "title": "Candles",
+            "type": "integer"
+          },
+          "gap_runs": {
+            "title": "Gap Runs",
+            "type": "integer"
+          },
+          "inconsistent_candles": {
+            "title": "Inconsistent Candles",
+            "type": "integer"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "missing_candles": {
+            "title": "Missing Candles",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "spikes": {
+            "title": "Spikes",
+            "type": "integer"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "venue": {
+            "title": "Venue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "venue",
+          "symbol",
+          "timeframe",
+          "ok",
+          "candles",
+          "latest",
+          "missing_candles",
+          "gap_runs",
+          "stale",
+          "inconsistent_candles",
+          "spikes"
+        ],
+        "title": "InstrumentQuality",
+        "type": "object"
+      },
+      "KillSwitchEventOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "active",
+          "actor",
+          "reason",
+          "created_at"
+        ],
+        "title": "KillSwitchEventOut",
+        "type": "object"
+      },
+      "KillSwitchOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "KillSwitchOut",
+        "type": "object"
+      },
+      "KillSwitchRequest": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "reason"
+        ],
+        "title": "KillSwitchRequest",
+        "type": "object"
+      },
+      "LimitsOut": {
+        "properties": {
+          "capital": {
+            "title": "Capital",
+            "type": "string"
+          },
+          "max_capital_share_pct": {
+            "title": "Max Capital Share Pct",
+            "type": "string"
+          },
+          "max_daily_loss_pct": {
+            "title": "Max Daily Loss Pct",
+            "type": "string"
+          },
+          "max_open_positions": {
+            "title": "Max Open Positions",
+            "type": "integer"
+          },
+          "max_stop_distance_pct": {
+            "title": "Max Stop Distance Pct",
+            "type": "string"
+          },
+          "min_risk_reward": {
+            "title": "Min Risk Reward",
+            "type": "string"
+          },
+          "risk_per_trade_pct": {
+            "title": "Risk Per Trade Pct",
+            "type": "string"
+          },
+          "stop_atr_multiple": {
+            "title": "Stop Atr Multiple",
+            "type": "string"
+          },
+          "target_atr_multiple": {
+            "title": "Target Atr Multiple",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capital",
+          "risk_per_trade_pct",
+          "max_capital_share_pct",
+          "max_daily_loss_pct",
+          "max_open_positions",
+          "min_risk_reward",
+          "stop_atr_multiple",
+          "target_atr_multiple",
+          "max_stop_distance_pct"
+        ],
+        "title": "LimitsOut",
+        "type": "object"
+      },
+      "NewsLinkOut": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "NewsLinkOut",
+        "type": "object"
+      },
+      "PaperResults": {
+        "properties": {
+          "by_series": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeriesOut"
+            },
+            "title": "By Series",
+            "type": "array"
+          },
+          "coverage": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "title": "Coverage",
+            "type": "array"
+          },
+          "gaps_skipped": {
+            "default": 0,
+            "title": "Gaps Skipped",
+            "type": "integer"
+          },
+          "not_opened": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Not Opened",
+            "type": "object"
+          },
+          "performance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerformanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperTestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "title": "PaperResults",
+        "type": "object"
+      },
+      "PaperTestOut": {
+        "properties": {
+          "capital": {
+            "title": "Capital",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "fee_pct": {
+            "title": "Fee Pct",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "settings_differ": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings Differ",
+            "type": "array"
+          },
+          "slippage_bps": {
+            "title": "Slippage Bps",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "strategy_fingerprint": {
+            "title": "Strategy Fingerprint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "ended_at",
+          "end_reason",
+          "capital",
+          "fee_pct",
+          "slippage_bps",
+          "rule_version",
+          "strategy_fingerprint",
+          "settings_differ"
+        ],
+        "title": "PaperTestOut",
+        "type": "object"
+      },
+      "PaperTradeOut": {
+        "properties": {
+          "entry_price": {
+            "title": "Entry Price",
+            "type": "string"
+          },
+          "entry_ts": {
+            "format": "date-time",
+            "title": "Entry Ts",
+            "type": "string"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "exit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Reason"
+          },
+          "exit_ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Ts"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Price"
+          },
+          "last_price_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Price At"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "symbol",
+          "timeframe",
+          "entry_ts",
+          "entry_price",
+          "quantity",
+          "stop",
+          "target"
+        ],
+        "title": "PaperTradeOut",
+        "type": "object"
+      },
+      "PaperTrades": {
+        "properties": {
+          "closed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PaperTradeOut"
+            },
+            "title": "Closed",
+            "type": "array"
+          },
+          "closed_total": {
+            "default": 0,
+            "title": "Closed Total",
+            "type": "integer"
+          },
+          "open": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PaperTradeOut"
+            },
+            "title": "Open",
+            "type": "array"
+          }
+        },
+        "title": "PaperTrades",
+        "type": "object"
+      },
+      "PerformanceOut": {
+        "description": "Where the account stands now. Not the verdict.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "benchmark_max_drawdown_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Max Drawdown Pct"
+          },
+          "benchmark_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Return Pct"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "closed_trades": {
+            "title": "Closed Trades",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "number"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "open_trades": {
+            "title": "Open Trades",
+            "type": "integer"
+          },
+          "prices_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices As Of"
+          },
+          "stale_prices": {
+            "title": "Stale Prices",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "as_of",
+          "days",
+          "closed_trades",
+          "open_trades",
+          "metrics",
+          "benchmark_return_pct",
+          "benchmark_max_drawdown_pct",
+          "checks",
+          "prices_as_of",
+          "stale_prices"
+        ],
+        "title": "PerformanceOut",
+        "type": "object"
+      },
+      "PlanOut": {
+        "description": "Prices as exact decimal strings.",
+        "properties": {
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "reward_per_unit": {
+            "title": "Reward Per Unit",
+            "type": "string"
+          },
+          "risk_per_unit": {
+            "title": "Risk Per Unit",
+            "type": "string"
+          },
+          "risk_reward": {
+            "title": "Risk Reward",
+            "type": "string"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry",
+          "stop",
+          "target",
+          "risk_per_unit",
+          "reward_per_unit",
+          "risk_reward"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "QualityResponse": {
+        "properties": {
+          "instruments": {
+            "items": {
+              "$ref": "#/components/schemas/InstrumentQuality"
+            },
+            "title": "Instruments",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "instruments"
+        ],
+        "title": "QualityResponse",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -42,6 +1168,408 @@
           "checks"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "ReasonOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "weight": {
+            "default": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "direction"
+        ],
+        "title": "ReasonOut",
+        "type": "object"
+      },
+      "RiskOut": {
+        "description": "The risk engine's verdict on a signal.",
+        "properties": {
+          "assessed": {
+            "default": false,
+            "title": "Assessed",
+            "type": "boolean"
+          },
+          "kill_switch": {
+            "default": false,
+            "title": "Kill Switch",
+            "type": "boolean"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "portfolio_tracked": {
+            "default": false,
+            "title": "Portfolio Tracked",
+            "type": "boolean"
+          },
+          "rules_action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignalAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SizeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vetoes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/VetoOut"
+            },
+            "title": "Vetoes",
+            "type": "array"
+          }
+        },
+        "title": "RiskOut",
+        "type": "object"
+      },
+      "RiskStatus": {
+        "properties": {
+          "kill_switch": {
+            "$ref": "#/components/schemas/KillSwitchOut"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsOut"
+          },
+          "portfolio_tracked": {
+            "title": "Portfolio Tracked",
+            "type": "boolean"
+          },
+          "recent_events": {
+            "items": {
+              "$ref": "#/components/schemas/KillSwitchEventOut"
+            },
+            "title": "Recent Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kill_switch",
+          "limits",
+          "recent_events",
+          "portfolio_tracked"
+        ],
+        "title": "RiskStatus",
+        "type": "object"
+      },
+      "SeriesOut": {
+        "properties": {
+          "closed_trades": {
+            "title": "Closed Trades",
+            "type": "integer"
+          },
+          "net_pnl": {
+            "title": "Net Pnl",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "timeframe",
+          "closed_trades",
+          "net_pnl"
+        ],
+        "title": "SeriesOut",
+        "type": "object"
+      },
+      "SignalAction": {
+        "enum": [
+          "BUY",
+          "SELL",
+          "HOLD",
+          "NO_TRADE"
+        ],
+        "title": "SignalAction",
+        "type": "string"
+      },
+      "SignalOut": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/SignalAction"
+          },
+          "actionable": {
+            "default": false,
+            "title": "Actionable",
+            "type": "boolean"
+          },
+          "candle_ts": {
+            "format": "date-time",
+            "title": "Candle Ts",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplanationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/RiskOut",
+            "default": {
+              "assessed": false,
+              "kill_switch": false,
+              "portfolio_tracked": false,
+              "vetoes": []
+            }
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "venue": {
+            "title": "Venue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "instrument_id",
+          "symbol",
+          "venue",
+          "timeframe",
+          "candle_ts",
+          "action",
+          "confidence",
+          "reasons",
+          "inputs",
+          "rule_version",
+          "created_at"
+        ],
+        "title": "SignalOut",
+        "type": "object"
+      },
+      "SignalsResponse": {
+        "properties": {
+          "next_before_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Id"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/SignalOut"
+            },
+            "title": "Signals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "signals",
+          "next_before_id"
+        ],
+        "title": "SignalsResponse",
+        "type": "object"
+      },
+      "SizeOut": {
+        "properties": {
+          "capital_share_pct": {
+            "title": "Capital Share Pct",
+            "type": "string"
+          },
+          "limited_by": {
+            "title": "Limited By",
+            "type": "string"
+          },
+          "notional": {
+            "title": "Notional",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "risk_amount": {
+            "title": "Risk Amount",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quantity",
+          "notional",
+          "risk_amount",
+          "capital_share_pct",
+          "limited_by"
+        ],
+        "title": "SizeOut",
+        "type": "object"
+      },
+      "Timeframe": {
+        "description": "Candle sizes. The value is what is stored in the database.",
+        "enum": [
+          "1m",
+          "5m",
+          "1h",
+          "1d"
+        ],
+        "title": "Timeframe",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VerdictOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "decided_as_of": {
+            "format": "date-time",
+            "title": "Decided As Of",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "decided_as_of",
+          "recorded_at",
+          "checks"
+        ],
+        "title": "VerdictOut",
         "type": "object"
       },
       "VersionResponse": {
@@ -78,6 +1606,24 @@
         ],
         "title": "VersionResponse",
         "type": "object"
+      },
+      "VetoOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "VetoOut",
+        "type": "object"
       }
     }
   },
@@ -87,6 +1633,333 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/backtests": {
+      "get": {
+        "description": "Newest first. Past results with simulated costs: not a forecast and not advice.",
+        "operationId": "list_backtests_backtests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "symbol",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Symbol"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Timeframe"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Timeframe"
+            }
+          },
+          {
+            "in": "query",
+            "name": "segment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(tuning|walk_forward|oos)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Segment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BacktestSummary"
+                  },
+                  "title": "Response List Backtests Backtests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List backtest runs",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/backtests/{run_id}": {
+      "get": {
+        "operationId": "get_backtest_backtests__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Run Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktestDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown run"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One backtest run in full",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/data/candles": {
+      "get": {
+        "description": "The newest `limit` candles (oldest first). Page back in time with `next_before`.",
+        "operationId": "candles_data_candles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Instrument Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Timeframe"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only candles opened before this time",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only candles opened before this time",
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandlesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown instrument"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List candles",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/instruments": {
+      "get": {
+        "description": "Every instrument we hold candles for, ordered by venue and symbol.",
+        "operationId": "instruments_data_instruments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstrumentOut"
+                  },
+                  "title": "Response Instruments Data Instruments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List instruments",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/quality": {
+      "get": {
+        "description": "Per instrument and timeframe, over the last 30 days: missing candles (market-hours\naware), stale data, candles whose open or close lies outside high-low, and price spikes.",
+        "operationId": "quality_data_quality_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data-quality report",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/stream": {
+      "get": {
+        "description": "Server-Sent Events. Each `candle` event is the forming 1-minute candle as JSON with\ndecimal-string prices: {\"ts\", \"open\", \"high\", \"low\", \"close\", \"volume\"}. A `: keepalive`\ncomment is sent every 15 seconds of silence.",
+        "operationId": "stream_data_stream_get",
+        "parameters": [
+          {
+            "description": "e.g. BTC/USDT",
+            "in": "query",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "description": "e.g. BTC/USDT",
+              "title": "Symbol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Server-Sent Events"
+          },
+          "404": {
+            "description": "Unknown symbol"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Too many open streams"
+          }
+        },
+        "summary": "Live candle stream (SSE)",
+        "tags": [
+          "data"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "description": "Returns ok while the process is up. It does not check dependencies; see /health/ready.",
@@ -138,6 +2011,354 @@
         "summary": "Readiness check",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/paper/results": {
+      "get": {
+        "description": "Simulated money. The pass rules were fixed before the test (docs/PAPER_TRADING.md).",
+        "operationId": "paper_results_paper_results_get",
+        "parameters": [
+          {
+            "description": "Defaults to the newest test",
+            "in": "query",
+            "name": "test_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the newest test",
+              "title": "Test Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No paper test with that id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Paper test results against the fixed pass rules",
+        "tags": [
+          "paper"
+        ]
+      }
+    },
+    "/paper/trades": {
+      "get": {
+        "operationId": "paper_trades_paper_trades_get",
+        "parameters": [
+          {
+            "description": "Defaults to the newest test",
+            "in": "query",
+            "name": "test_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the newest test",
+              "title": "Test Id"
+            }
+          },
+          {
+            "description": "Closed trades to return",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Closed trades to return",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperTrades"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No paper test with that id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open and closed paper trades",
+        "tags": [
+          "paper"
+        ]
+      }
+    },
+    "/risk/kill-switch": {
+      "post": {
+        "description": "ON needs nothing. OFF needs the admin token.",
+        "operationId": "change_kill_switch_risk_kill_switch_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-admin-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Admin-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillSwitchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Switching off needs the admin token (or use the command line)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch the kill switch on or off",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/risk/status": {
+      "get": {
+        "description": "The kill switch state with its recent changes, and the active risk limits.",
+        "operationId": "status_risk_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Risk limits and kill switch state",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/signals": {
+      "get": {
+        "description": "Signals, newest recorded first. Filter by instrument, timeframe or action; page back with\n`next_before_id`. Research output, not financial advice.",
+        "operationId": "list_signals_signals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Timeframe"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Timeframe"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SignalAction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List signals",
+        "tags": [
+          "signals"
+        ]
+      }
+    },
+    "/signals/latest": {
+      "get": {
+        "description": "The newest signal for every instrument and timeframe that has one.",
+        "operationId": "latest_signals_signals_latest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SignalOut"
+                  },
+                  "title": "Response Latest Signals Signals Latest Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Latest signal per instrument and timeframe",
+        "tags": [
+          "signals"
         ]
       }
     },
