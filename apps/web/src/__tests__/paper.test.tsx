@@ -143,6 +143,8 @@ describe("paper trading page", () => {
 
     expect(screen.getByText("Failed the paper test")).toBeDefined();
     expect(screen.getByText(/Decided as of 2027-04-01 00:00 UTC/)).toBeDefined();
-    expect(screen.getByRole("alert").textContent).toContain("capital");
+    const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent);
+    expect(alerts).toHaveLength(2); // changed settings, and the stale prices
+    expect(alerts[0]).toContain("capital");
   });
 });
