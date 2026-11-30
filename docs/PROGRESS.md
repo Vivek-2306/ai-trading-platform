@@ -4,8 +4,8 @@
 
 ## Current phase
 
-**Phase 12b — Paper results and alerts** on `phase-12b-paper-alerts` (AITP-98 … 100), started 2026-11-30.
-Phase 12a is merged (PR #25) and closed; phases 1 to 11 are merged too. Pass rules: `docs/PAPER_TRADING.md`.
+**None.** Phases 1 to 12b are merged and closed; the last was Phase 12b (PR #26). Every phase in the
+current feature order is done. Pass rules for paper trading: `docs/PAPER_TRADING.md`.
 No paper test has been started.
 
 Results to remember: `rules-v2` has shown **no edge**. Locked test (2026-11-30, `docs/PAPER_TRADING.md`):
@@ -67,9 +67,12 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-98 (results, verdict, report), AITP-99 (web page) and AITP-100 (Telegram alerts, never run live) done.
-Self-review findings fixed. **PR #26 open**, waiting for the owner's review.
-Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
+Nothing. After the PR #26 merge (2026-11-30) the worker and scheduler were restarted on the merged code;
+the paper and alert jobs each ran successfully once, and the local database is at migration `0015`.
+Phase 12b (AITP-98 … 100) added paper results with a one-time verdict, the `/paper` page and optional
+send-only Telegram alerts (`docs/ALERTS.md`).
+Telegram delivery has not been verified live. Nothing in the AI layer has been called live (no key yet);
+Finnhub and Voyage are also untested live.
 
 **Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
 tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
@@ -78,14 +81,18 @@ the default is to leave news unevaluated. Related: locks are per strategy name a
 
 ## Next up
 
-1. Owner reviews and merges PR #26, and decides whether `/paper` and amounts should be hidden when the web
-   app is shared (no login). After the merge, the owner starts the paper test (restart the worker
-   and scheduler on the merged code first; the price stream must be running).
+No new phase is planned or approved. The next ticket would be AITP-101.
+
+1. Owner, when ready: start the paper test (steps in `docs/PAPER_TRADING.md`; the worker, scheduler and
+   price stream must be running and the computer awake). Optional first: set up Telegram (`docs/ALERTS.md`)
+   and restart the worker and scheduler.
 2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
 3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
    `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
 4. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
 5. Owner decision: release `develop` to `main`.
+6. Owner decision: how to protect the web app when it is shared or hosted. It has no login, so `/paper`
+   and `/signals` can show money amounts; add a login before putting it on a public server.
 
 Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backtest → 9b scalping research → 10 ML → 11 news/AI → 12 paper trading.
 
@@ -141,4 +148,6 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
 | 2026-11-28 | laptop | Phase 11 (AITP-87 … 92): news, spend-capped AI, explanations, news evaluation (inconclusive); review fixes |
 | 2026-11-30 | laptop | AITP-93: production Compose passes the risk settings |
 | 2026-11-30 | laptop | Phase 12a started; AITP-94: swing locked test judged once, no pass |
+| 2026-11-30 | laptop | AITP-95 … 97: paper account; review fixes; PR #25 merged |
+| 2026-11-30 | laptop | Phase 12b (AITP-98 … 100): paper results, web page, Telegram alerts; PR #26 merged; worker and scheduler restarted |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |
