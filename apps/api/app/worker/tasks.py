@@ -20,6 +20,7 @@ from app.data.retention import delete_old_minute_candles
 from app.data.universe import InstrumentSpec, default_universe
 from app.data.update import update_instrument
 from app.execution.engine import paper_step
+from app.execution.report import record_verdicts
 from app.news.embeddings import VoyageEmbedder, embed_items, unembedded, voyage_available
 from app.news.ingest import ingest
 from app.news.scoring import score_items, unscored
@@ -171,9 +172,11 @@ async def _safe_paper_step(sessions: async_sessionmaker[AsyncSession]) -> dict[s
 async def _paper() -> dict[str, int]:
     engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
     try:
-        return await paper_step(
-            async_sessionmaker(engine, expire_on_commit=False), get_risk_limits()
-        )
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        done = await paper_step(sessions, get_risk_limits())
+        # After the step, so the account is up to date when a verdict is due.
+        await record_verdicts(sessions)
+        return done
     finally:
         await engine.dispose()
 

@@ -4,9 +4,9 @@
 
 ## Current phase
 
-**Phase 12a — Paper trading engine** on `phase-12a-paper-engine` (AITP-94 … 97), approved 2026-11-30
-(option A: judge the swing lock once before paper trading). Then 12b (AITP-98 … 100). Pass rules:
-`docs/PAPER_TRADING.md`. Phases 1 to 11 are merged (PRs up to #24).
+**Phase 12b — Paper results and alerts** on `phase-12b-paper-alerts` (AITP-98 … 100), started 2026-11-30.
+Phase 12a is merged (PR #25) and closed; phases 1 to 11 are merged too. Pass rules: `docs/PAPER_TRADING.md`.
+No paper test has been started.
 
 Results to remember: `rules-v2` has shown **no edge**. Locked test (2026-11-30, `docs/PAPER_TRADING.md`):
 1h failed on all three markets, 1d had too few trades; the `rules-v2` locks are now **used**. Phase 9b
@@ -67,11 +67,8 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-94 done: locked test judged once, no series passed. AITP-95 (records), AITP-96 (engine) and AITP-97 (risk veto) done; self-review findings fixed. **PR #25 open**,
-waiting for the owner's review.
-No paper test has been started; the owner starts it (`python -m app.execution start`).
-Phase 11 and the AITP-93 fix are merged (PRs #23, #24). Nothing in the AI layer has been called live
-(no key yet); Finnhub and Voyage are also untested live.
+AITP-98 done (results, verdict, report). Next: AITP-99 (web page), AITP-100 (Telegram).
+Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
 
 **Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
 tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
@@ -80,8 +77,8 @@ the default is to leave news unevaluated. Related: locks are per strategy name a
 
 ## Next up
 
-1. Owner reviews and merges PR #25. Then Phase 12b (AITP-98 … 100), then the owner starts the paper test
-   (restart the worker and scheduler on the merged code first; the price stream must be running).
+1. Finish Phase 12b and open its PR. After the merge, the owner starts the paper test (restart the worker
+   and scheduler on the merged code first; the price stream must be running).
 2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
 3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
    `SENTRY_DSN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
@@ -114,7 +111,7 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
   backtests measure them; a long uptrend often reads as NO TRADE because RSI/Bollinger rules disagree with trend.
 
 - Phase 12a limitations: see `docs/PAPER_TRADING.md` (missing 1m candles, 1d stop seen only at the day's close, a
-  candle missing for 24 hours is skipped). The report and verdict code is Phase 12b.
+  candle missing for 24 hours is skipped).
 
 - Phase 7b limitations (deliberate, to revisit): quiet minutes on thin symbols (e.g. PAXG) have no 1m candle
   at all (Binance sends none), so the gap check reports them and the healer refetches them every 5 minutes;

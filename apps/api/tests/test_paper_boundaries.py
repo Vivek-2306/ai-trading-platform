@@ -4,6 +4,8 @@ import ast
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from app.backtest.identity import strategy_fingerprint
 from app.data.models import PaperTest
 from app.execution.account import (
@@ -54,9 +56,13 @@ def test_execution_code_cannot_reach_a_broker_or_exchange() -> None:
     assert offenders == []
 
 
-def test_the_engine_only_reads_signals() -> None:
+@pytest.mark.parametrize(
+    ("module", "may_add"),
+    [("engine.py", {"PaperOrder", "PaperFill"}), ("report.py", set())],
+)
+def test_paper_code_only_reads_signals(module: str, may_add: set[str]) -> None:
     offenders = []
-    for node in ast.walk(ast.parse((EXECUTION / "engine.py").read_text())):
+    for node in ast.walk(ast.parse((EXECUTION / module).read_text())):
         if isinstance(node, ast.Call):
             called = node.func.id if isinstance(node.func, ast.Name) else ""
             # It may add paper rows only; never a Signal, and never update or delete anything.
@@ -66,11 +72,16 @@ def test_the_engine_only_reads_signals() -> None:
                 and node.func.value.id == "session"
             )
             attribute = node.func.attr if on_session else ""  # type: ignore[attr-defined]
-            if called in ("Signal", "update", "delete", "insert"):
+            if called in ("Signal", "update", "delete"):
                 offenders.append(called)
+            # The one allowed insert statement is the verdict's.
+            if called == "insert":
+                target = node.args[0] if node.args else None
+                if not (isinstance(target, ast.Name) and target.id == "PaperVerdict"):
+                    offenders.append("insert")
             if attribute == "add":
                 added = node.args[0].func if isinstance(node.args[0], ast.Call) else None
-                if not (isinstance(added, ast.Name) and added.id in ("PaperOrder", "PaperFill")):
+                if not (isinstance(added, ast.Name) and added.id in may_add):
                     offenders.append("add")
             if attribute in ("add_all", "merge", "delete"):
                 offenders.append(attribute)

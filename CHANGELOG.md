@@ -8,6 +8,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Paper results: `python -m app.execution report`, `GET /paper/results` and `GET /paper/trades` show backtest-style measures, a same-cost benchmark, the fixed pass rules, missed signals and BUYs that did not open. The one verdict is computed as of the moment the minimums were first met and stored once (migration `0014`) (AITP-98).
 - While a paper test runs, signals are checked against its open positions, daily loss, daily trade count and loss cooldown; `GET /risk/status` reports `portfolio_tracked` and the signals page says whether these limits are in force (AITP-97).
 - Paper trading engine: a `run_paper` job (every 5 minutes and after each signal) takes fresh BUY signals, fills them at the first 1-minute price after the order, and closes them on stop, target or SELL with the backtest's costs and exit rules, including after downtime. Late signals are recorded as missed (AITP-96).
 - Paper account: append-only tests, orders and fills (migration `0013`) that freeze capital, risk limits, costs and the strategy code, with `python -m app.execution status|start|end`. Simulated money only (AITP-95).

@@ -124,3 +124,19 @@ class PaperFill(Base):
     reason: Mapped[str] = mapped_column(String(32), server_default="")
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PaperVerdict(Base):
+    """The one verdict of a test against its fixed pass rules. Written once, never changed."""
+
+    __tablename__ = "paper_verdicts"
+    __table_args__ = (CheckConstraint("status IN ('pass', 'fail')", name="status_known"),)
+
+    test_id: Mapped[int] = mapped_column(
+        ForeignKey("paper_tests.id", ondelete="RESTRICT"), primary_key=True
+    )
+    # The moment the minimums were first met: only what was known then was used.
+    decided_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(8))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

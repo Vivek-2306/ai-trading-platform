@@ -237,6 +237,83 @@
       ]
     },
     {
+      "name": "paper",
+      "item": [
+        {
+          "name": "Paper test results against the fixed pass rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/paper/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paper",
+                "results"
+              ],
+              "variable": []
+            },
+            "description": "Paper test results against the fixed pass rules\n\nSimulated money. The pass rules were fixed before the test (docs/PAPER_TRADING.md).\n\nDocumented responses: 200, 404, 422"
+          }
+        },
+        {
+          "name": "Open and closed paper trades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/paper/trades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paper",
+                "trades"
+              ],
+              "variable": []
+            },
+            "description": "Open and closed paper trades\n\nDocumented responses: 200, 404, 422"
+          }
+        }
+      ]
+    },
+    {
       "name": "risk",
       "item": [
         {
