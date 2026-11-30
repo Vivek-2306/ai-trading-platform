@@ -224,3 +224,85 @@ def test_the_kill_switch_records_who_used_it(
 
     assert on.status_code == 200 and on.json()["actor"] == "api:boss"
     assert off.status_code == 403
+
+
+def _ready(client: TestClient, username: str, temporary: str) -> dict[str, str]:
+    """Sign in and set a password; returns the headers."""
+    _, body = _login(client, username, temporary)
+    headers = _bearer(body["token"])
+    changed = client.post(
+        "/auth/change-password",
+        headers=headers,
+        json={"current_password": temporary, "new_password": f"{GOOD} {username[::-1]}"},
+    )
+    assert changed.status_code == 204, changed.text
+    return headers
+
+
+def test_a_super_admin_manages_users(world: tuple[TestClient, dict[str, str]]) -> None:
+    client, passwords = world
+    boss = _ready(client, "boss", passwords["boss"])
+
+    created = client.post("/users", headers=boss, json={"username": "Newbie", "role": "viewer"})
+    assert created.status_code == 201 and created.headers["Cache-Control"] == "no-store"
+    temporary = created.json()["temporary_password"]
+    assert created.json()["user"]["must_change_password"] is True
+    listed = client.get("/users", headers=boss)
+    assert [u["username"] for u in listed.json()] == ["boss", "newbie", "watcher"]
+    assert temporary not in listed.text and "password_hash" not in listed.text
+
+    for body, status in (
+        ({"username": "newbie"}, 400),
+        ({"username": "no spaces"}, 400),
+        ({"username": "other", "role": "owner"}, 422),
+    ):
+        assert client.post("/users", headers=boss, json=body).status_code == status
+
+    newbie = _ready(client, "newbie", temporary)
+    assert client.get("/users", headers=newbie).status_code == 403
+    assert client.get("/paper/results", headers=newbie).status_code == 403
+
+    # A new role signs them out; signing in again gives the new permissions.
+    promoted = client.patch("/users/newbie", headers=boss, json={"role": "admin"})
+    assert promoted.json()["role"] == "admin"
+    assert client.get("/auth/me", headers=newbie).status_code == 401
+    _, again = _login(client, "newbie", f"{GOOD} eibwen")
+    newbie = _bearer(again["token"])
+    assert client.get("/paper/results", headers=newbie).status_code == 200
+    assert client.get("/users", headers=newbie).status_code == 403
+
+    reset = client.post("/users/newbie/reset-password", headers=boss)
+    assert reset.status_code == 200
+    assert client.get("/auth/me", headers=newbie).status_code == 401
+    assert _login(client, "newbie", f"{GOOD} eibwen")[0] == 401
+    assert _login(client, "newbie", reset.json()["temporary_password"])[0] == 200
+
+    disabled = client.patch("/users/newbie", headers=boss, json={"is_active": False})
+    assert disabled.json()["is_active"] is False
+    assert _login(client, "newbie", reset.json()["temporary_password"])[0] == 401
+
+    own_account: tuple[tuple[str, str, dict[str, object] | None], ...] = (
+        ("PATCH", "/users/boss", {"is_active": False}),
+        ("PATCH", "/users/BOSS", {"role": "viewer"}),
+        ("POST", "/users/boss/reset-password", None),
+    )
+    for method, path, change in own_account:
+        refused = client.request(method, path, headers=boss, json=change)
+        assert refused.status_code == 400, (method, path)
+    assert client.patch("/users/ghost", headers=boss, json={}).status_code == 404
+    assert client.post("/users/ghost/reset-password", headers=boss).status_code == 404
+    assert client.get("/auth/me", headers=boss).status_code == 200
+
+
+def test_a_viewer_reads_the_market_only(world: tuple[TestClient, dict[str, str]]) -> None:
+    client, passwords = world
+    watcher = _ready(client, "watcher", passwords["watcher"])
+
+    for path in ("/signals", "/signals/latest", "/backtests", "/data/instruments"):
+        assert client.get(path, headers=watcher).status_code == 200, path
+    for path in ("/paper/results", "/paper/trades", "/risk/status", "/users"):
+        assert client.get(path, headers=watcher).status_code == 403, path
+    switch = client.post(
+        "/risk/kill-switch", headers=watcher, json={"active": True, "reason": "not allowed"}
+    )
+    assert switch.status_code == 403

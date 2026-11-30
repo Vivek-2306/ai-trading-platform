@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import auth, backtests, data, health, paper, risk, signals, stream
+from app.api import auth, backtests, data, health, paper, risk, signals, stream, users
 from app.api.errors import register_error_handlers
 from app.api.middleware import RequestContextMiddleware
 from app.api.security import require
@@ -84,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Public: health checks and signing in. Everything else needs a permission.
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(users.router)  # each route requires the users permission
     market = [Depends(require(Permission.MARKET_READ))]
     app.include_router(data.router, dependencies=market)
     app.include_router(stream.router, dependencies=market)

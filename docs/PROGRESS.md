@@ -68,7 +68,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 ## In progress
 
 **Phase 13 — Login and access control** on `phase-13-auth` (AITP-101 … 107), started 2026-11-30.
-AITP-101 … 103 done.
+AITP-101 … 104 done.
 
 **v0.2.0 released** on 2026-11-30: `main` and the `v0.2.0` tag are at `a69d567` (release PRs #28 and #30; #28
 was merged before the version bump #29, so #30 brought the bump across). CI passed on that commit, and the

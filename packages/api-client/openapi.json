@@ -745,6 +745,25 @@
         "title": "MeOut",
         "type": "object"
       },
+      "NewUser": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "default": "viewer"
+          },
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "NewUser",
+        "type": "object"
+      },
       "NewsLinkOut": {
         "properties": {
           "title": {
@@ -1385,6 +1404,15 @@
         "title": "RiskStatus",
         "type": "object"
       },
+      "Role": {
+        "enum": [
+          "super_admin",
+          "admin",
+          "viewer"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
       "SeriesOut": {
         "properties": {
           "closed_trades": {
@@ -1586,6 +1614,23 @@
         "title": "SizeOut",
         "type": "object"
       },
+      "TemporaryPassword": {
+        "properties": {
+          "temporary_password": {
+            "title": "Temporary Password",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user",
+          "temporary_password"
+        ],
+        "title": "TemporaryPassword",
+        "type": "object"
+      },
       "Timeframe": {
         "description": "Candle sizes. The value is what is stored in the database.",
         "enum": [
@@ -1596,6 +1641,80 @@
         ],
         "title": "Timeframe",
         "type": "string"
+      },
+      "UserChange": {
+        "properties": {
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "UserChange",
+        "type": "object"
+      },
+      "UserOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "must_change_password": {
+            "title": "Must Change Password",
+            "type": "boolean"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "role",
+          "is_active",
+          "must_change_password",
+          "created_at",
+          "last_login_at"
+        ],
+        "title": "UserOut",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -2717,6 +2836,238 @@
         "summary": "Latest signal per instrument and timeframe",
         "tags": [
           "signals"
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "list_users_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserOut"
+                  },
+                  "title": "Response List Users Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not allowed; the message says why"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Only a super admin manages users"
+          },
+          "404": {
+            "description": "Unknown user"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List users",
+        "tags": [
+          "users"
+        ]
+      },
+      "post": {
+        "operationId": "create_user_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporaryPassword"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not allowed; the message says why"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Only a super admin manages users"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/{username}": {
+      "patch": {
+        "description": "The user is signed out everywhere, so the change applies at once.",
+        "operationId": "change_user_users__username__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not allowed; the message says why"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Only a super admin manages users"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change a user's role, or enable or disable them",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/{username}/reset-password": {
+      "post": {
+        "description": "Signs the user out everywhere. To change your own password use /auth/change-password.",
+        "operationId": "reset_password_users__username__reset_password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporaryPassword"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Not allowed; the message says why"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Only a super admin manages users"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Give a user a new temporary password",
+        "tags": [
+          "users"
         ]
       }
     },
