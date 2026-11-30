@@ -250,6 +250,23 @@ Approved 2026-11-30. Swing only: the earlier outline also named scalping, which 
 
 **Out of scope:** commands from Telegram, trading from the web page, real orders.
 
+### Phase 13 — Login and access control (`phase-13-auth`)
+
+Requested by the owner on 2026-11-30. **Goal:** nobody reads or changes anything without signing in,
+and each user can do only what their role allows. One PR although it is over the size guideline:
+protecting the API without the web login (or the reverse) would leave `develop` unusable.
+
+- AITP-101 Users, password hashing, sessions, auth audit log, super admin bootstrap and CLI
+- AITP-102 Login API: sign in, sign out, current user, change password, failed-login throttling
+- AITP-103 Authorization on every endpoint: roles and permissions, deny-by-default test, redaction
+- AITP-104 User management API (super admin)
+- AITP-105 Web login, secure session cookie, protected pages, forced password change, sign out
+- AITP-106 Web pages by role and user management
+- AITP-107 Production, tunnel and docs (ADR 0005), end-to-end check, first super admin
+
+**Out of scope:** self sign-up, email or password-reset links, social login, two-factor sign-in,
+API keys for third parties, per-user portfolios or settings.
+
 ### Later phases (outline only; tickets written when they start)
 
 - **After that:** web polish, mobile app (Expo), Indian markets (broker decision then), optional live trading behind approval and hard limits.

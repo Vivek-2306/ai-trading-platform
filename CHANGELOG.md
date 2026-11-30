@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Accounts: users with Argon2id password hashes, revocable server-side sessions (only token hashes stored), an append-only sign-in audit log (migration `0016`) and `python -m app.auth` commands. `pnpm db:migrate` creates the first super admin with a random one-time password if none exists (AITP-101).
+
 ## [0.2.0] - 2026-11-30
 
 Market data, signals with a risk engine, research tools and paper trading. No real orders and no broker
