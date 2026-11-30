@@ -809,6 +809,10 @@
           "limits": {
             "$ref": "#/components/schemas/LimitsOut"
           },
+          "portfolio_tracked": {
+            "title": "Portfolio Tracked",
+            "type": "boolean"
+          },
           "recent_events": {
             "items": {
               "$ref": "#/components/schemas/KillSwitchEventOut"
@@ -820,7 +824,8 @@
         "required": [
           "kill_switch",
           "limits",
-          "recent_events"
+          "recent_events",
+          "portfolio_tracked"
         ],
         "title": "RiskStatus",
         "type": "object"

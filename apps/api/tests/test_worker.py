@@ -1,8 +1,11 @@
 """Tests for the Celery app and tasks (run in-process; no broker needed)."""
 
+import pytest
+from celery.schedules import crontab
 from structlog.testing import capture_logs
 
 from app.core.config import Settings, get_settings
+from app.worker import tasks
 from app.worker.celery_app import celery_app, create_celery
 from app.worker.tasks import heartbeat, ping
 
@@ -79,3 +82,21 @@ def test_beat_runs_signals_after_the_candle_update() -> None:
 
     assert signals["task"] == "app.worker.tasks.run_signals"
     assert min(signals["schedule"].minute) > max(update.minute)
+
+
+def test_beat_schedules_the_paper_step_every_five_minutes() -> None:
+    entry = celery_app.conf.beat_schedule["run-paper"]
+
+    assert entry["task"] == "app.worker.tasks.run_paper"
+    assert str(entry["schedule"]) == str(crontab(minute="*/5"))
+
+
+async def test_a_failing_paper_step_never_stops_the_signal_job(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def broken(*_: object, **__: object) -> dict[str, int]:
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(tasks, "paper_step", broken)
+
+    assert await tasks._safe_paper_step(None) == {}  # type: ignore[arg-type]

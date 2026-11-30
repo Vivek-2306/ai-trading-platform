@@ -3,7 +3,7 @@
 import asyncio
 from datetime import UTC, datetime
 
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.ai.client import build_client, limits_from
@@ -19,10 +19,12 @@ from app.data.repository import get_or_create_instrument, insert_candles
 from app.data.retention import delete_old_minute_candles
 from app.data.universe import InstrumentSpec, default_universe
 from app.data.update import update_instrument
+from app.execution.engine import paper_step
 from app.news.embeddings import VoyageEmbedder, embed_items, unembedded, voyage_available
 from app.news.ingest import ingest
 from app.news.scoring import score_items, unscored
 from app.news.sources import build_sources
+from app.risk.limits import get_risk_limits
 from app.signals.runner import run_signal
 from app.worker.celery_app import celery_app
 
@@ -137,6 +139,8 @@ async def _run_signals() -> dict[str, str]:
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     out: dict[str, str] = {}
     try:
+        # Bring the paper account up to date first: the risk check reads its losses.
+        await _safe_paper_step(sessions)
         for spec in default_universe(twelve_data_enabled=settings.twelve_data_api_key is not None):
             for timeframe in SIGNAL_TIMEFRAMES:
                 key = f"{spec.venue}:{spec.symbol}:{timeframe.value}"
@@ -148,9 +152,37 @@ async def _run_signals() -> dict[str, str]:
                     continue
                 if result is not None:
                     out[key] = result.action.value
+                    # Take a new BUY at once, so the next signal's risk check can see it.
+                    await _safe_paper_step(sessions)
     finally:
         await engine.dispose()
     return out
+
+
+async def _safe_paper_step(sessions: async_sessionmaker[AsyncSession]) -> dict[str, int]:
+    """The paper account must never stop the signal job."""
+    try:
+        return await paper_step(sessions, get_risk_limits())
+    except Exception:
+        logger.exception("paper_step_failed")
+        return {}
+
+
+async def _paper() -> dict[str, int]:
+    engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+    try:
+        return await paper_step(
+            async_sessionmaker(engine, expire_on_commit=False), get_risk_limits()
+        )
+    finally:
+        await engine.dispose()
+
+
+# Safe to run twice: the step works from stored data, under a database lock.
+@celery_app.task(name="app.worker.tasks.run_paper", ignore_result=True)
+def run_paper() -> dict[str, int]:
+    """Fill and close simulated trades. Does nothing unless a paper test was started."""
+    return asyncio.run(_paper())
 
 
 # Safe to run twice: one signal is stored per instrument, timeframe and candle.

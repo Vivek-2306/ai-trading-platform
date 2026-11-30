@@ -15,6 +15,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.database import SessionDep
+from app.execution.account import active_test
 from app.risk.killswitch import kill_switch_state, recent_events, set_kill_switch
 from app.risk.limits import get_risk_limits
 
@@ -52,6 +53,9 @@ class RiskStatus(BaseModel):
     kill_switch: KillSwitchOut
     limits: LimitsOut
     recent_events: list[KillSwitchEventOut]
+    # True while a paper test is running: only then are the open-position, daily-loss,
+    # daily-trade and cooldown limits checked against real (simulated) positions.
+    portfolio_tracked: bool
 
 
 class KillSwitchRequest(BaseModel):
@@ -70,6 +74,7 @@ async def status(session: SessionDep) -> RiskStatus:
             active=state.active, since=state.since, actor=state.actor, reason=state.reason
         ),
         limits=LimitsOut(**limits.model_dump(exclude={"admin_token"})),
+        portfolio_tracked=await active_test(session) is not None,
         recent_events=[
             KillSwitchEventOut(
                 id=e.id, active=e.active, actor=e.actor, reason=e.reason, created_at=e.created_at

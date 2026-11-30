@@ -145,7 +145,7 @@ export type SignalAction = "BUY" | "SELL" | "HOLD" | "NO_TRADE";
 export type SignalRisk = {
   /** False for signals from before the risk engine: not risk-assessed, do not act on them. */
   assessed: boolean;
-  /** False until paper trading exists: open-position and daily-loss limits are not enforced yet. */
+  /** True when checked against a running paper test's positions and losses. */
   portfolio_tracked?: boolean;
   /** What the rules said before the risk veto (a refused BUY reads BUY here). */
   rules_action: SignalAction | null;
@@ -247,6 +247,8 @@ export type RiskStatus = {
     max_open_positions: number;
     min_risk_reward: string;
   };
+  /** True while a paper test is running: only then are the portfolio limits in force. */
+  portfolio_tracked?: boolean;
 };
 
 /** Kill switch state and the active limits, or null if the API cannot answer. Read on the
