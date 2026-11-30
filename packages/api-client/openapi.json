@@ -549,6 +549,19 @@
         "title": "KillSwitchEventOut",
         "type": "object"
       },
+      "KillSwitchFlag": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "KillSwitchFlag",
+        "type": "object"
+      },
       "KillSwitchOut": {
         "properties": {
           "active": {
@@ -2594,6 +2607,31 @@
       }
     },
     "/risk/kill-switch": {
+      "get": {
+        "description": "Everyone who sees signals needs to know. No reason, name or limits: see /risk/status.",
+        "operationId": "kill_switch_flag_risk_kill_switch_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchFlag"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Whether the kill switch is on",
+        "tags": [
+          "risk"
+        ]
+      },
       "post": {
         "description": "ON needs a role that may operate it. OFF needs the admin token as well.",
         "operationId": "change_kill_switch_risk_kill_switch_post",

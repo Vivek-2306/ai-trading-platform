@@ -466,6 +466,42 @@
       "name": "risk",
       "item": [
         {
+          "name": "Whether the kill switch is on",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has request id\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/risk/kill-switch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "risk",
+                "kill-switch"
+              ],
+              "variable": []
+            },
+            "description": "Whether the kill switch is on\n\nEveryone who sees signals needs to know. No reason, name or limits: see /risk/status.\n\nDocumented responses: 200"
+          }
+        },
+        {
           "name": "Switch the kill switch on or off",
           "event": [
             {

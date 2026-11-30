@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccessNotice } from "@/components/access-notice";
 import { EquityChart } from "@/components/equity-chart";
 import { Card } from "@/components/ui/card";
+import { can } from "@/lib/access";
 import { type BacktestDetail, getBacktest } from "@/lib/api";
 import { day, money, num, pct, SEGMENT_LABEL } from "@/lib/format";
+import { requireAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +56,8 @@ function Windows({ run }: { run: BacktestDetail }) {
 }
 
 export default async function BacktestPage({ params }: { params: Promise<{ id: string }> }) {
+  const access = await requireAccess("market:read");
+  if (!access.ok) return <AccessNotice reason={access.reason} />;
   const { id } = await params;
   const runId = Number(id);
   if (!Number.isInteger(runId) || runId < 1) notFound();
@@ -69,6 +74,7 @@ export default async function BacktestPage({ params }: { params: Promise<{ id: s
 
   const m = run.metrics;
   const walk = run.segment === "walk_forward";
+  const amounts = can(access.user, "portfolio:read");
   return (
     <div className="space-y-6">
       <div>
@@ -111,10 +117,14 @@ export default async function BacktestPage({ params }: { params: Promise<{ id: s
             <Metric label="Trades" value={String(m.trades ?? 0)} />
             <Metric label="Win rate" value={pct(m.win_rate_pct, 0)} />
             <Metric label="Profit factor" value={num(m.profit_factor)} />
-            <Metric label="Expectancy / trade" value={money(m.expectancy)} />
-            <Metric label="Net P&L" value={money(m.net_pnl)} />
-            <Metric label="Before costs" value={money(m.gross_pnl)} />
-            <Metric label="Fees paid" value={money(m.fees_paid)} />
+            {amounts && (
+              <>
+                <Metric label="Expectancy / trade" value={money(m.expectancy)} />
+                <Metric label="Net P&L" value={money(m.net_pnl)} />
+                <Metric label="Before costs" value={money(m.gross_pnl)} />
+                <Metric label="Fees paid" value={money(m.fees_paid)} />
+              </>
+            )}
             <Metric label="Time in market" value={pct(m.exposure_pct, 0)} />
           </dl>
         </Card>
@@ -141,7 +151,7 @@ export default async function BacktestPage({ params }: { params: Promise<{ id: s
               <tr>
                 <th className="py-1 pr-3 font-normal">Entered</th>
                 <th className="py-1 pr-3 font-normal">Exit</th>
-                <th className="py-1 pr-3 text-right font-normal">P&amp;L</th>
+                {amounts && <th className="py-1 pr-3 text-right font-normal">P&amp;L</th>}
                 <th className="py-1 text-right font-normal">R</th>
               </tr>
             </thead>
@@ -153,7 +163,9 @@ export default async function BacktestPage({ params }: { params: Promise<{ id: s
                   <tr key={t.entry_ts} className="border-t border-foreground/10">
                     <td className="py-1.5 pr-3">{t.entry_ts.slice(0, 16).replace("T", " ")}</td>
                     <td className="py-1.5 pr-3">{t.exit_reason.replace("_", " ")}</td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums">{money(t.pnl)}</td>
+                    {amounts && (
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{money(t.pnl)}</td>
+                    )}
                     <td className="py-1.5 text-right tabular-nums">{t.r_multiple}</td>
                   </tr>
                 ))}

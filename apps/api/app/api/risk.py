@@ -65,6 +65,20 @@ class KillSwitchRequest(BaseModel):
     reason: Annotated[str, Field(min_length=3, max_length=200)]
 
 
+class KillSwitchFlag(BaseModel):
+    active: bool
+
+
+@router.get(
+    "/kill-switch",
+    summary="Whether the kill switch is on",
+    dependencies=[Depends(require(Permission.MARKET_READ))],
+)
+async def kill_switch_flag(session: SessionDep) -> KillSwitchFlag:
+    """Everyone who sees signals needs to know. No reason, name or limits: see /risk/status."""
+    return KillSwitchFlag(active=(await kill_switch_state(session)).active)
+
+
 @router.get(
     "/status",
     summary="Risk limits and kill switch state",

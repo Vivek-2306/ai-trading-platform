@@ -298,6 +298,8 @@ def test_a_viewer_reads_the_market_only(world: tuple[TestClient, dict[str, str]]
     client, passwords = world
     watcher = _ready(client, "watcher", passwords["watcher"])
 
+    flag = client.get("/risk/kill-switch", headers=watcher).json()
+    assert flag == {"active": False}
     for path in ("/signals", "/signals/latest", "/backtests", "/data/instruments"):
         assert client.get(path, headers=watcher).status_code == 200, path
     for path in ("/paper/results", "/paper/trades", "/risk/status", "/users"):

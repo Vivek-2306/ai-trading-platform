@@ -1,15 +1,23 @@
+import { AccessNotice } from "@/components/access-notice";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ActionBadge, formatCandleTime, SignalCard } from "@/components/signal-card";
 import { Card } from "@/components/ui/card";
-import { getLatestSignals, getRecentSignals, getRiskStatus } from "@/lib/api";
+import { can } from "@/lib/access";
+import { getKillSwitchActive, getLatestSignals, getRecentSignals, getRiskStatus } from "@/lib/api";
+import { requireAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function Signals() {
-  const [latest, recent, risk] = await Promise.all([
+  const access = await requireAccess("market:read");
+  if (!access.ok) return <AccessNotice reason={access.reason} />;
+  // The limits include capital: only roles that may see the portfolio ask for them.
+  const portfolio = can(access.user, "portfolio:read");
+  const [latest, recent, risk, flag] = await Promise.all([
     getLatestSignals(),
     getRecentSignals(20),
-    getRiskStatus(),
+    portfolio ? getRiskStatus() : null,
+    portfolio ? null : getKillSwitchActive(),
   ]);
 
   return (
@@ -22,6 +30,12 @@ export default async function Signals() {
           answer, and agreement is a score of how much the rules agree, not a chance of winning.
         </p>
       </div>
+
+      {flag && (
+        <div role="alert" className="glass rounded-2xl border border-bad/50 bg-bad/10 p-4">
+          <p className="font-semibold text-bad">Kill switch is ON: no signal is actionable.</p>
+        </div>
+      )}
 
       {risk?.kill_switch.active && (
         <div role="alert" className="glass rounded-2xl border border-bad/50 bg-bad/10 p-4">

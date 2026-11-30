@@ -1,15 +1,24 @@
+import { AccessNotice } from "@/components/access-notice";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DataQualityCard } from "@/components/data-quality";
 import { StatusPill } from "@/components/status-pill";
 import { Card, CardTitle } from "@/components/ui/card";
 import { getDataQuality, getSystemStatus } from "@/lib/api";
+import { requireAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 const NAMES: Record<string, string> = { database: "Database", redis: "Redis" };
 
 export default async function Status() {
-  const [status, quality] = await Promise.all([getSystemStatus(), getDataQuality()]);
+  const access = await requireAccess("market:read");
+  // With the API down nobody can be checked; the health checks themselves are public, and
+  // this is the page that says what is wrong.
+  if (!access.ok && access.reason === "forbidden") return <AccessNotice reason="forbidden" />;
+  const [status, quality] = await Promise.all([
+    getSystemStatus(),
+    access.ok ? getDataQuality() : null,
+  ]);
   const services: { name: string; ok: boolean; note: string }[] =
     status.api === "down"
       ? [{ name: "API", ok: false, note: "Not reachable" }]

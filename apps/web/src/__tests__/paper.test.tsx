@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Paper from "@/app/paper/page";
 import { getPaper, type PaperResults, type PaperTrades } from "@/lib/api";
 
+vi.mock("@/lib/session", () => import("./session-mock"));
 vi.mock("@/lib/api", () => ({ getPaper: vi.fn() }));
 vi.mock("@/components/auto-refresh", () => ({ AutoRefresh: () => null }));
 

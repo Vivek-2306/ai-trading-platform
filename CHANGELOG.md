@@ -12,6 +12,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Sign-in API (`POST /auth/login`, `/auth/logout`, `/auth/change-password`, `GET /auth/me`): bearer session tokens, the same answer for every kind of failed sign-in, attempts throttled in Redis (refused if Redis is down), and a temporary password must be changed before anything else works (AITP-102).
 - **Breaking:** every API route except health, version and sign-in now needs a session and a role that allows it (`super_admin`, `admin`, `viewer`). Viewers get no capital, position sizes or amounts, including inside signal reason texts and backtests. The kill switch records who used it, switching it off still needs the admin token (a wrong one now answers 403), open live streams end when the session does, and `/docs` and `/openapi.json` are not served in production (AITP-103).
 - User management API for the super admin (`/users`): list, create, change role, enable or disable, and reset a password. Temporary passwords are returned once; changes sign the user out; you cannot change your own account there, and the last active super admin cannot be removed (AITP-104).
+- Web sign-in: `/login`, forced and voluntary password change, sign out, and an HttpOnly `SameSite=Lax` session cookie (Secure over HTTPS). Signed-out visitors are sent to sign in and return only to a page of this site; every page checks access with the API. The dev server no longer logs server action arguments, which would have printed passwords (AITP-105).
+- The web app shows each role only what it may use: navigation, a `/users` page for the super admin, signals and backtests without amounts for viewers, and `GET /risk/kill-switch` so viewers still see the kill switch warning (AITP-106).
 
 ## [0.2.0] - 2026-11-30
 

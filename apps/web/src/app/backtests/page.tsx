@@ -1,10 +1,14 @@
+import { AccessNotice } from "@/components/access-notice";
 import { BacktestCard } from "@/components/backtest-cards";
 import { Card } from "@/components/ui/card";
 import { getBacktests } from "@/lib/api";
+import { requireAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function Backtests() {
+  const access = await requireAccess("market:read");
+  if (!access.ok) return <AccessNotice reason={access.reason} />;
   const runs = await getBacktests(40);
   return (
     <div className="space-y-6">

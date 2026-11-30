@@ -7,6 +7,8 @@ loadEnvConfig(resolve(import.meta.dirname, "../.."));
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Next logs server action arguments in development, which would print passwords.
+  logging: { serverFunctions: false },
   // The phone/tablet tunnel builds into its own folder, so a `next dev` or `next build` run
   // for development can never overwrite the files the tunnel's server is serving.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",

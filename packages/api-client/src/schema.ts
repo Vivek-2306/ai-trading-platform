@@ -285,7 +285,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Whether the kill switch is on
+         * @description Everyone who sees signals needs to know. No reason, name or limits: see /risk/status.
+         */
+        get: operations["kill_switch_flag_risk_kill_switch_get"];
         put?: never;
         /**
          * Switch the kill switch on or off
@@ -682,6 +686,11 @@ export interface components {
             id: number;
             /** Reason */
             reason: string;
+        };
+        /** KillSwitchFlag */
+        KillSwitchFlag: {
+            /** Active */
+            active: boolean;
         };
         /** KillSwitchOut */
         KillSwitchOut: {
@@ -1684,6 +1693,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kill_switch_flag_risk_kill_switch_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillSwitchFlag"];
                 };
             };
         };

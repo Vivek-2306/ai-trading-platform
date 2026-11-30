@@ -66,13 +66,18 @@ export function money(value: string): string {
 /** The risk engine's plan for a BUY: where to enter, stop, target, how much, and the risk. */
 export function RiskPlan({ signal }: { signal: Signal }) {
   const { plan, size } = signal.risk ?? { plan: null, size: null };
-  if (!plan || !size || signal.stale) return null;
+  if (!plan || signal.stale) return null;
   const rows: [string, string][] = [
     ["Entry", money(plan.entry)],
     ["Stop-loss", money(plan.stop)],
     ["Target", money(plan.target)],
-    ["Size", `${money(size.quantity)} (${money(size.notional)} USDT)`],
-    ["Risking", `${money(size.risk_amount)} USDT`],
+    // Roles that may not see the portfolio get no size.
+    ...(size
+      ? ([
+          ["Size", `${money(size.quantity)} (${money(size.notional)} USDT)`],
+          ["Risking", `${money(size.risk_amount)} USDT`],
+        ] satisfies [string, string][])
+      : []),
     ["Risk : reward", `1 : ${plan.risk_reward}`],
   ];
   return (

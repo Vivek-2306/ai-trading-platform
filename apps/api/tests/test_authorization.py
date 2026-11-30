@@ -49,6 +49,7 @@ RULES: dict[tuple[str, str], Permission | str | None] = {
     ("GET", "/backtests"): MARKET,
     ("GET", "/backtests/{run_id}"): MARKET,
     ("GET", "/risk/status"): PORTFOLIO,
+    ("GET", "/risk/kill-switch"): MARKET,
     ("POST", "/risk/kill-switch"): Permission.RISK_OPERATE,
     ("GET", "/paper/results"): PORTFOLIO,
     ("GET", "/paper/trades"): PORTFOLIO,

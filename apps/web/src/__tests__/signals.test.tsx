@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionBadge, formatCandleTime, money, SignalCard } from "@/components/signal-card";
 import { getLatestSignals, getRecentSignals, type Signal } from "@/lib/api";
 
+vi.mock("@/lib/session", () => import("./session-mock"));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-request-id": "req-1" }) }));
 
 const signal = (over: Partial<Signal> = {}): Signal => ({
