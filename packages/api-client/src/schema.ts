@@ -619,6 +619,8 @@ export interface components {
         RiskStatus: {
             kill_switch: components["schemas"]["KillSwitchOut"];
             limits: components["schemas"]["LimitsOut"];
+            /** Portfolio Tracked */
+            portfolio_tracked: boolean;
             /** Recent Events */
             recent_events: components["schemas"]["KillSwitchEventOut"][];
         };

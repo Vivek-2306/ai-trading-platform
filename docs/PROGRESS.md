@@ -67,7 +67,8 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-94 done: locked test judged once, no series passed. AITP-95 (records) and AITP-96 (engine) done. Next: AITP-97 (risk veto).
+AITP-94 done: locked test judged once, no series passed. AITP-95 (records), AITP-96 (engine) and AITP-97 (risk veto) done. Next: self-review and the 12a PR.
+No paper test has been started; the owner starts it (`python -m app.execution start`).
 Phase 11 and the AITP-93 fix are merged (PRs #23, #24). Nothing in the AI layer has been called live
 (no key yet); Finnhub and Voyage are also untested live.
 

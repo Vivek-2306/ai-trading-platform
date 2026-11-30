@@ -36,11 +36,13 @@ be vetoed) and a per-trade risk above the daily loss limit.
 2. **Size** (`app/risk/sizing.py`): quantity = (capital x risk%) / (entry - stop), limited to the
    capital-share cap, rounded down to the instrument's lot size. The real risk and exposure never
    exceed the limits.
-3. **Limits:** no new BUY when the open-position limit is reached or today's realised losses
-   reached the daily loss limit. **These two are not enforced yet:** there are no paper trades, so
-   the inputs are always zero (stored as `portfolio_tracked: false`, and the web page says so).
-   The checks are tested and switch on when Phase 12 supplies real positions and losses. Until
-   then each signal is sized as if all capital were free, so treat the sizes as per-trade only.
+3. **Limits:** no new BUY when the open-position limit is reached, today's realised losses reached
+   the daily loss limit, the daily trade cap is used up, or trading is paused after a run of losses.
+   The inputs come from the running paper test (`app/execution/portfolio.py`; days are UTC, and an
+   order waiting for its price counts). **With no paper test running there is no position data, so
+   these four cannot trigger** (stored as `portfolio_tracked: false`, and the web page says so).
+   They describe the paper account, not any real broker account. A signal's size is still worked
+   out from the full configured capital; the paper account sizes again from its own equity and cash.
 4. **Veto:** anything refused becomes **NO TRADE** with every reason. SELL, HOLD and NO TRADE pass
    through unchanged. The stored signal keeps what the rules said (`rules_action`) next to the
    final action, the plan, the size, the vetoes and a snapshot of the limits.
@@ -74,5 +76,5 @@ when it serves, so a BUY stored before the switch went on stops being actionable
 
 ## Not built yet
 
-Orders and any broker (Phase 12+), real open-position and daily-loss numbers (Phase 12), shorting,
-leverage, and per-instrument limits.
+Real orders and any broker, positions and losses from a real account (only paper ones exist),
+shorting, leverage, and per-instrument limits.

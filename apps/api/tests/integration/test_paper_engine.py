@@ -11,13 +11,22 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.data.adapters.base import RawCandle
-from app.data.models import AssetClass, PaperFill, PaperOrder, Signal, Timeframe
+from app.data.models import (
+    AssetClass,
+    PaperFill,
+    PaperOrder,
+    Signal,
+    SignalAction,
+    Timeframe,
+)
 from app.data.repository import get_or_create_instrument, insert_candles
 from app.data.universe import InstrumentSpec
 from app.execution.account import active_test, end_test, start_test
 from app.execution.engine import SYMBOLS, paper_step
+from app.execution.portfolio import portfolio_state
 from app.risk.limits import RiskLimits
-from app.signals.rules import RULE_VERSION
+from app.signals.rules import RULE_VERSION, Decision, Reason
+from app.signals.runner import run_signal
 from tests.integration.test_market_tables import _migrate, _risk
 
 pytestmark = pytest.mark.integration
@@ -199,5 +208,51 @@ def test_a_sell_signal_closes_the_position_at_a_later_price(postgres_url: str) -
             assert await world.step(hour + HOUR + 20 * MINUTE) == {"closed": 1}
             exit_ = (await world.fills())[1]
             assert (exit_.reason, exit_.ts) == ("signal", hour + HOUR + 11 * MINUTE)
+
+    asyncio.run(go())
+
+
+def test_signals_are_checked_against_the_paper_account(
+    postgres_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _migrate(postgres_url)
+    hour = datetime(2034, 9, 1, 10, tzinfo=UTC)
+    limits = RiskLimits(_env_file=None, max_open_positions=1)
+    monkeypatch.setattr("app.signals.runner.get_risk_limits", lambda: limits)
+    monkeypatch.setattr(
+        "app.signals.runner.evaluate",
+        lambda *_: Decision(
+            SignalAction.BUY, Decimal("0.8"), [Reason("t", "t", "buy")], {"atr": 2.0}
+        ),
+    )
+
+    async def go() -> None:
+        async with World(postgres_url, hour, max_open_positions=1) as world:
+            await world.candles(
+                "PAXG/USDT",
+                Timeframe.H1,
+                *(_bar(hour - n * HOUR) for n in range(1, 121)),
+            )
+            await world.signal("BTC/USDT", hour - HOUR, hour + 10 * MINUTE)
+            await world.step(hour + 10 * MINUTE)  # one position is now taken
+            async with world.sessions() as session:
+                state, tracked = await portfolio_state(session, limits, hour + 11 * MINUTE)
+            assert (state.open_positions, state.trades_today, tracked) == (1, 1, True)
+
+            spec = InstrumentSpec("binance", "PAXG/USDT", AssetClass.GOLD)
+            result = await run_signal(world.sessions, spec, Timeframe.H1, now=hour + 12 * MINUTE)
+
+            assert result is not None and result.action is SignalAction.NO_TRADE
+            async with world.sessions() as session:
+                stored = (
+                    await session.execute(
+                        select(Signal).where(
+                            Signal.instrument_id == world.ids["PAXG/USDT"],
+                            Signal.candle_ts == hour - HOUR,
+                        )
+                    )
+                ).scalar_one()
+            assert stored.risk["portfolio_tracked"] is True
+            assert [v["code"] for v in stored.risk["vetoes"]] == ["max_open_positions"]
 
     asyncio.run(go())

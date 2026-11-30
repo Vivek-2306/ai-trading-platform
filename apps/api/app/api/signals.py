@@ -53,8 +53,8 @@ class RiskOut(BaseModel):
 
     # False for signals from before the risk engine existed: treat them as not actionable.
     assessed: bool = False
-    # False until paper trading exists: the open-position and daily-loss limits are not enforced
-    # yet because there is no position data to check against.
+    # True when a paper test was running, so the open-position, daily-loss, daily-trade and
+    # cooldown limits were checked against its positions. False: there was no position data.
     portfolio_tracked: bool = False
     # What the rule engine said before the risk veto (a refused BUY reads BUY here and
     # NO_TRADE in `action`).

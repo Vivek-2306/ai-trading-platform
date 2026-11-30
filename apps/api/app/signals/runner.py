@@ -20,9 +20,10 @@ from app.data.gaps import find_gaps
 from app.data.models import Candle, Instrument, Signal, SignalAction, Timeframe
 from app.data.repository import record_signal
 from app.data.universe import InstrumentSpec
+from app.execution.portfolio import portfolio_state
 from app.risk.killswitch import kill_switch_state
 from app.risk.limits import get_risk_limits
-from app.risk.veto import RiskAssessment, assess, current_portfolio_state
+from app.risk.veto import RiskAssessment, assess
 from app.signals.rules import Decision, RuleConfig, evaluate, no_trade
 
 logger = get_logger(__name__)
@@ -65,6 +66,8 @@ def to_signal(
     candle_ts: datetime,
     d: Decision,
     assessment: RiskAssessment,
+    *,
+    portfolio_tracked: bool = False,
 ) -> Signal:
     """The only place a Signal is built. It needs the risk assessment, so a rule decision can
     never be stored without having been through the veto layer."""
@@ -96,7 +99,7 @@ def to_signal(
         reasons=reasons,
         inputs={k: v for k, v in d.inputs.items()},
         rule_version=d.rule_version,
-        risk=assessment.as_record(),
+        risk={**assessment.as_record(), "portfolio_tracked": portfolio_tracked},
     )
 
 
@@ -163,18 +166,24 @@ async def run_signal(
             )
         else:
             decision = evaluate(features, config)
+        limits = get_risk_limits()
+        # Open positions and today's losses come from the paper account, when a test is running.
+        state, tracked = await portfolio_state(session, limits, now)
         # Every decision, including data gaps, goes through the risk veto before it is stored.
         assessment = assess(
             decision,
             symbol=spec.symbol,
             entry=series.last_close,
             atr=decision.inputs.get("atr"),
-            limits=get_risk_limits(),
-            state=current_portfolio_state(),
+            limits=limits,
+            state=state,
             kill_switch_on=(await kill_switch_state(session)).active,
         )
         stored = await record_signal(
-            session, to_signal(instrument.id, timeframe, newest, decision, assessment)
+            session,
+            to_signal(
+                instrument.id, timeframe, newest, decision, assessment, portfolio_tracked=tracked
+            ),
         )
     logger.info(
         "signal",

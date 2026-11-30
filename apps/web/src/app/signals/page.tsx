@@ -63,10 +63,10 @@ export default async function Signals() {
             {risk.limits.risk_per_trade_pct}% of capital (
             {Number(risk.limits.capital).toLocaleString("en-US")} USDT), at most{" "}
             {risk.limits.max_capital_share_pct}% of capital in one position, and at least{" "}
-            {risk.limits.min_risk_reward} of reward per 1 of risk. The open-position limit (
-            {risk.limits.max_open_positions}) and the daily-loss limit (
-            {risk.limits.max_daily_loss_pct}% of capital) are not enforced yet: they need paper
-            trading (Phase 12) to know what is open and what was lost.
+            {risk.limits.min_risk_reward} of reward per 1 of risk.{" "}
+            {risk.portfolio_tracked
+              ? `A paper test is running, so the open-position limit (${risk.limits.max_open_positions}), the daily-loss limit (${risk.limits.max_daily_loss_pct}% of capital), the daily trade cap and the pause after losses are checked against its simulated trades.`
+              : `The open-position limit (${risk.limits.max_open_positions}), the daily-loss limit (${risk.limits.max_daily_loss_pct}% of capital), the daily trade cap and the pause after losses are not in force: no paper test is running, so there are no positions to check them against.`}
           </p>
         </Card>
       )}

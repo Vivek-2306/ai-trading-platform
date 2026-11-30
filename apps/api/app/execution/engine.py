@@ -6,7 +6,6 @@ It reads candles and signals and writes only the paper tables. No market is cont
 """
 
 from collections import Counter
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -27,6 +26,7 @@ from app.data.models import (
 )
 from app.execution.account import active_test, differences
 from app.execution.fills import HOUR, Entry, Prices, find_exit, floor_time, plan_entry
+from app.execution.portfolio import Holding, holdings, state_from
 from app.risk.killswitch import kill_switch_state
 from app.risk.limits import RiskLimits
 from app.risk.plan import Veto
@@ -47,43 +47,6 @@ MAX_ORDER_DELAY = timedelta(minutes=15)
 MAX_FILL_WAIT = timedelta(minutes=15)
 # How long to wait for that 1m candle to be stored before giving up.
 PRICE_PATIENCE = timedelta(hours=2)
-
-
-@dataclass(frozen=True, slots=True)
-class Holding:
-    """An accepted order and what has happened to it."""
-
-    order: PaperOrder
-    entry: PaperFill | None
-    exit: PaperFill | None
-    cancelled: bool
-
-    @property
-    def live(self) -> bool:
-        """Waiting for a fill, or open."""
-        return not self.cancelled and self.exit is None
-
-
-async def holdings(session: AsyncSession, test_id: int) -> list[Holding]:
-    orders = (
-        await session.execute(
-            select(PaperOrder)
-            .where(PaperOrder.test_id == test_id, PaperOrder.status == "accepted")
-            .order_by(PaperOrder.id)
-        )
-    ).scalars()
-    fills: dict[tuple[int, str], PaperFill] = {
-        (f.order_id, f.kind): f
-        for f in (
-            await session.execute(
-                select(PaperFill).join(PaperOrder).where(PaperOrder.test_id == test_id)
-            )
-        ).scalars()
-    }
-    return [
-        Holding(o, fills.get((o.id, "entry")), fills.get((o.id, "exit")), (o.id, "cancel") in fills)
-        for o in orders
-    ]
 
 
 def _raw(row: Candle) -> RawCandle:
@@ -319,8 +282,16 @@ def _refusal(
         for h in live
     ):
         return "skipped", "series_open"
-    if len(live) >= limits.max_open_positions:
+    # The risk veto checked these when the signal was made; the account may have moved since.
+    state = state_from(account, limits, now)
+    if state.open_positions >= limits.max_open_positions:
         return "skipped", "max_open_positions"
+    if state.trades_today >= limits.max_trades_per_day:
+        return "skipped", "max_trades_per_day"
+    if state.in_cooldown:
+        return "skipped", "cooldown_after_losses"
+    if state.realized_loss_today >= limits.capital * limits.max_daily_loss_pct / 100:
+        return "skipped", "daily_loss_limit"
     return "accepted", ""
 
 
