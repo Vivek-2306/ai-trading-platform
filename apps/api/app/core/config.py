@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     voyage_api_key: SecretStr | None = None
     # Gold (XAU/USD) candles from Twelve Data. Optional: without it, gold uses PAXG/USDT on Binance.
     twelve_data_api_key: SecretStr | None = None
+    # Telegram alerts (send-only). Off unless both are set. The chat ID is personal: kept secret.
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: SecretStr | None = None
     ai_model_bulk: str = "claude-haiku-5-5"  # cheap, high-volume work such as news tagging
     ai_model_reasoning: str = "claude-opus-5-5"  # final reasoning on a signal
     # AI spend cap, per UTC month and day. Calls are refused once a limit would be passed.
@@ -97,6 +100,8 @@ class Settings(BaseSettings):
         "voyage_api_key",
         "twelve_data_api_key",
         "finnhub_api_key",
+        "telegram_bot_token",
+        "telegram_chat_id",
         "sentry_dsn",
         "log_file",
         "git_sha",

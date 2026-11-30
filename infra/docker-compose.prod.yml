@@ -30,6 +30,8 @@ x-api: &api
     VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
     TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
     FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     # News. NEWS_RSS_FEEDS set to nothing turns RSS off.
     NEWS_RSS_FEEDS: ${NEWS_RSS_FEEDS-https://www.coindesk.com/arc/outboundfeeds/rss/,https://cointelegraph.com/rss,https://decrypt.co/feed}
     NEWS_FETCH_INTERVAL_MINUTES: ${NEWS_FETCH_INTERVAL_MINUTES:-15}

@@ -9,6 +9,8 @@ from sqlalchemy.pool import NullPool
 from app.ai.client import build_client, limits_from
 from app.ai.explain import explain_pending
 from app.ai.ledger import DbLedger
+from app.alerts.job import send_alerts as deliver_alerts
+from app.alerts.telegram import TelegramSender
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.data.adapters.base import RawCandle
@@ -324,3 +326,25 @@ def run_backtest_task(
     """Tuning run and walk-forward for one instrument. Judging the locked out-of-sample period
     is deliberately not available here: it is a one-time decision made from the command line."""
     return asyncio.run(_backtest(symbol, timeframe, options or {}))
+
+
+async def _send_alerts() -> dict[str, int]:
+    settings = get_settings()
+    if settings.telegram_bot_token is None or settings.telegram_chat_id is None:
+        return {}  # off
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    sender = TelegramSender(settings.telegram_bot_token, settings.telegram_chat_id)
+    try:
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        return await deliver_alerts(sessions, sender)
+    finally:
+        await sender.aclose()
+        await engine.dispose()
+
+
+# Its own task, so a Telegram problem can never delay or stop a trading job. Safe to run
+# twice: each alert is claimed in the database before it is sent.
+@celery_app.task(name="app.worker.tasks.send_alerts", ignore_result=True)
+def send_alerts() -> dict[str, int]:
+    """Send new alerts to Telegram. Does nothing without a token and chat ID."""
+    return asyncio.run(_send_alerts())

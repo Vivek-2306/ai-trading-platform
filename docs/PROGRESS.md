@@ -67,7 +67,8 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-98 (results, verdict, report) and AITP-99 (web page) done. Next: AITP-100 (Telegram).
+AITP-98 (results, verdict, report), AITP-99 (web page) and AITP-100 (Telegram alerts, never run live) done.
+Next: self-review and the 12b PR.
 Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
 
 **Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
@@ -81,7 +82,7 @@ the default is to leave news unevaluated. Related: locks are per strategy name a
    and scheduler on the merged code first; the price stream must be running).
 2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
 3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
-   `SENTRY_DSN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
+   `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
 4. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
 5. Owner decision: release `develop` to `main`.
 

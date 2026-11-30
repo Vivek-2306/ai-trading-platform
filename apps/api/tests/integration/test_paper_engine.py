@@ -27,7 +27,7 @@ from app.execution.portfolio import portfolio_state
 from app.risk.killswitch import set_kill_switch
 from app.risk.limits import RiskLimits
 from app.signals.rules import RULE_VERSION, Decision, Reason
-from app.signals.runner import run_signal
+from app.signals.runner import HISTORY_CANDLES, run_signal
 from tests.integration.test_market_tables import _migrate, _risk
 
 pytestmark = pytest.mark.integration
@@ -241,7 +241,8 @@ def test_signals_are_checked_against_the_paper_account(
             await world.candles(
                 "PAXG/USDT",
                 Timeframe.H1,
-                *(_bar(hour - n * HOUR) for n in range(1, 121)),
+                # As many as the signal job reads, so no other test's candles leave a "gap".
+                *(_bar(hour - n * HOUR) for n in range(1, HISTORY_CANDLES + 1)),
             )
             await world.signal("BTC/USDT", hour - HOUR, hour + 10 * MINUTE)
             await world.step(hour + 10 * MINUTE)  # one position is now taken
