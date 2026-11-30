@@ -67,9 +67,11 @@ def _client_address(request: Request, forwarded: str | None) -> str:
     return "unknown"
 
 
-async def _throttle(redis: RedisDep, username: str, address: str) -> None:
+async def _throttle(
+    redis: RedisDep, username: str, address: str, purpose: throttle.Purpose = "signin"
+) -> None:
     try:
-        wait = await throttle.register_attempt(redis, username, address)
+        wait = await throttle.register_attempt(redis, username, address, purpose)
     except (RedisError, OSError, TimeoutError) as error:
         # Without the counter, guessing would be unlimited: refuse instead.
         logger.error("auth_throttle_unavailable", error=type(error).__name__)
@@ -82,9 +84,11 @@ async def _throttle(redis: RedisDep, username: str, address: str) -> None:
         )
 
 
-async def _forgive(redis: RedisDep, username: str, address: str) -> None:
+async def _forgive(
+    redis: RedisDep, username: str, address: str, purpose: throttle.Purpose = "signin"
+) -> None:
     try:
-        await throttle.clear_after_success(redis, username, address)
+        await throttle.clear_after_success(redis, username, address, purpose)
     except (RedisError, OSError, TimeoutError) as error:
         logger.warning("auth_throttle_not_cleared", error=type(error).__name__)
 
@@ -168,9 +172,8 @@ async def change_password(
 ) -> None:
     """Your other sessions are signed out; this one stays."""
     # A stolen session must not allow unlimited guessing of the current password.
-    key = throttle.change_key(principal.username)
     address = _client_address(request, x_client_ip)
-    await _throttle(redis, key, address)
+    await _throttle(redis, principal.username, address, "change")
     user = await service.get_user(session, principal.username)
     if user is None:
         raise HTTPException(status_code=401, detail="Sign in first.")
@@ -186,4 +189,4 @@ async def change_password(
         raise HTTPException(status_code=401, detail=str(error)) from None
     except service.AccountError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
-    await _forgive(redis, key, address)
+    await _forgive(redis, principal.username, address, "change")

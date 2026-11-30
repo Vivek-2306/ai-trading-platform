@@ -15,7 +15,10 @@ super admin creates accounts.
 For a viewer the API itself removes position sizes and amounts from signals, **including the
 text reasons and veto messages** (every risk text is replaced). For backtests it sends only
 fields listed as safe (prices, percentages, ratios, counts and times; equity curves start at 100),
-so a new field stays hidden until someone lists it.
+so a new field stays hidden until someone lists it. The configuration hash is hidden too (it covers
+the capital and could be guessed back), and percentages are rounded to two decimals. Trade sizes
+are rounded to the exchange's lot size, so results still depend very slightly on the capital:
+**do not use your real capital for a backtest that others will see** (the default is 1000).
 The table lives in `app/auth/permissions.py`.
 
 ## The first super admin
@@ -68,7 +71,7 @@ to the server and its database; that is the recovery path.
   forms are Next.js server actions, which reject requests from another origin.
 - Guessing: per 15 minutes, 5 attempts for a username from one address, 20 for a username from
   anywhere, and 30 from one address. Refused attempts are not counted, so one address cannot use
-  up a username's 20. Somebody guessing from **several** addresses (four or more) can still keep a
+  up a username's 20. Password changes are counted separately, with the same limits. Somebody guessing from **several** addresses (four or more) can still keep a
   username locked for a while, and `superadmin` is a known name; `unlock` clears it. If Redis
   cannot be reached, sign-in is refused. The address is only trustworthy behind the production
   proxy or the tunnel: someone reaching the development web server directly (it listens on your

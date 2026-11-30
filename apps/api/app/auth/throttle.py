@@ -8,6 +8,7 @@ sign-in: guessing must never be unlimited.
 """
 
 import hashlib
+from typing import Literal
 
 from redis.asyncio import Redis
 
@@ -18,6 +19,10 @@ PER_PAIR = 5
 PER_USERNAME = 20
 PER_ADDRESS = 30
 _PREFIX = "auth:attempts"
+# Password changes have their own counters. The purpose is part of the key, never of the
+# name: a username is free text at sign-in, so nothing typed there can reach these.
+Purpose = Literal["signin", "change"]
+_PURPOSES: tuple[Purpose, ...] = ("signin", "change")
 
 # KEYS: the three counters. ARGV: their limits, then the window. Returns 0 to go ahead (and
 # counts the attempt), or the seconds to wait (and counts nothing).
@@ -50,42 +55,43 @@ def _name(username: str) -> str:
     return hashlib.sha256(username.encode()).hexdigest()[:32]
 
 
-def keys(username: str, address: str) -> tuple[str, str, str]:
+def keys(username: str, address: str, purpose: Purpose = "signin") -> tuple[str, str, str]:
     """The counters for a username from an address, for the username, and for the address."""
-    name = _name(username)
+    name, prefix = _name(username), f"{_PREFIX}:{purpose}"
     return (
-        f"{_PREFIX}:pair:{name}|{address}",
-        f"{_PREFIX}:user:{name}",
-        f"{_PREFIX}:address:{address}",
+        f"{prefix}:pair:{name}|{address}",
+        f"{prefix}:user:{name}",
+        f"{prefix}:address:{address}",
     )
 
 
-async def register_attempt(redis: Redis, username: str, address: str) -> int | None:
+async def register_attempt(
+    redis: Redis, username: str, address: str, purpose: Purpose = "signin"
+) -> int | None:
     """Count an attempt. Returns None to go ahead, or the seconds to wait."""
-    counters = keys(username, address)
+    counters = keys(username, address, purpose)
     args = (PER_PAIR, PER_USERNAME, PER_ADDRESS, WINDOW_SECONDS)
     wait = await redis.eval(_TAKE, len(counters), *counters, *args)
     return int(wait) or None
 
 
-async def clear_after_success(redis: Redis, username: str, address: str) -> None:
+async def clear_after_success(
+    redis: Redis, username: str, address: str, purpose: Purpose = "signin"
+) -> None:
     """A correct password forgives this username's attempts, and does not count against the
     address."""
-    pair, user, by_address = keys(username, address)
+    pair, user, by_address = keys(username, address, purpose)
     await redis.delete(pair, user)
     await redis.eval(_GIVE_BACK, 1, by_address)
 
 
-def change_key(username: str) -> str:
-    """Password changes are counted apart from sign-ins."""
-    return f"change:{username}"
-
-
 async def unlock(redis: Redis, username: str) -> None:
     """Forget the attempts for a username, and every address count (command line only)."""
+    name = _name(username)
     doomed: list[str] = []
-    for name in (_name(username), _name(change_key(username))):
-        doomed.append(f"{_PREFIX}:user:{name}")
-        doomed += [key async for key in redis.scan_iter(match=f"{_PREFIX}:pair:{name}|*")]
-    doomed += [key async for key in redis.scan_iter(match=f"{_PREFIX}:address:*")]
+    for purpose in _PURPOSES:
+        prefix = f"{_PREFIX}:{purpose}"
+        doomed.append(f"{prefix}:user:{name}")
+        doomed += [key async for key in redis.scan_iter(match=f"{prefix}:pair:{name}|*")]
+        doomed += [key async for key in redis.scan_iter(match=f"{prefix}:address:*")]
     await redis.delete(*doomed)

@@ -71,9 +71,19 @@ def test_failures_are_limited_per_pair_username_and_address(redis_url: str) -> N
 
             await redis.flushdb()
             for _ in range(throttle.PER_PAIR + 1):
-                await throttle.register_attempt(redis, throttle.change_key("amy"), "10.0.0.7")
+                await throttle.register_attempt(redis, "amy", "10.0.0.7", "change")
+                await throttle.register_attempt(redis, "amy", "10.0.0.7")
             await throttle.unlock(redis, "amy")
             assert await redis.keys("*") == []
+
+            # Nothing typed at sign-in can block somebody's password change.
+            await redis.flushdb()
+            for n in range(throttle.PER_USERNAME * 2):
+                for typed in ("change:superadmin", "superadmin", "change|superadmin"):
+                    await throttle.register_attempt(redis, typed, f"10.2.0.{n % 10}")
+            assert (
+                await throttle.register_attempt(redis, "superadmin", "10.0.0.8", "change") is None
+            )
         finally:
             await redis.aclose()
 

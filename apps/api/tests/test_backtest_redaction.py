@@ -91,6 +91,8 @@ def test_a_viewer_gets_nothing_that_depends_on_the_capital(segment: str) -> None
     for payload in (seen, {**listed, "created_at": None, "range_start": None, "range_end": None}):
         keys, values = _walk(payload)
         assert keys & MONEY_KEYS == set()
+        # The configuration hash covers the capital: a viewer could guess it back from that.
+        assert payload["config_hash"] == "" and run.config_hash not in str(payload)
         # Hashes and the like are text and do not parse as numbers.
         assert _large([v for v in values if v not in (run.id, run.candle_count)]) == []
         assert "987654" not in str(payload)
@@ -103,6 +105,15 @@ def test_the_check_above_would_notice_the_full_answer() -> None:
 
     assert {"capital", "avg_win", "risk_amount", "cost_drag"} <= keys
     assert _large(values) and "987654" in str(full)
+
+
+def test_a_viewer_gets_percentages_with_two_decimals() -> None:
+    seen = _detail(_run(), "BTC/USDT", amounts=False).model_dump(mode="json")
+
+    for part in (seen["metrics"], seen["benchmark"], seen["benchmark"]["benchmark"]):
+        for name, value in part.items():
+            if isinstance(value, float):
+                assert value == round(value, 2), name
 
 
 def test_what_a_viewer_is_meant_to_see_stays() -> None:

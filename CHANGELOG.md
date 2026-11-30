@@ -16,6 +16,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The web app shows each role only what it may use: navigation, a `/users` page for the super admin, signals and backtests without amounts for viewers, and `GET /risk/kill-switch` so viewers still see the kill switch warning (AITP-106).
 - Sign-in documentation (`docs/AUTH.md`, ADR 0005); the tunnel warning and other notes no longer say there is no login (AITP-107).
 - Fixes from the pre-release review: viewers now get only listed-safe backtest fields (the first version leaked money amounts and the run's capital); a crafted `next` link can no longer redirect to another site after sign-in; password changes, resets, disables and sign-ins lock the account so they cannot undo each other; one address can no longer use up a username's attempt limit; a failed sign-in records a name only if the account exists; and the tunnel's web server listens on this computer only (AITP-107).
+- Fixes from the second review: viewers no longer get a backtest's configuration hash (the capital could be guessed back from it) and get percentages with two decimals; nothing typed at sign-in can block somebody's password change (AITP-107).
 
 ## [0.2.0] - 2026-11-30
 

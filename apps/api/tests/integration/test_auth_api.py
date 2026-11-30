@@ -9,14 +9,15 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from redis.asyncio import Redis
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.auth import service, throttle
 from app.core.config import Settings
-from app.data.models import Role
+from app.data.models import Instrument, Role
 from app.main import create_app
 from app.risk.killswitch import set_kill_switch
+from tests.test_backtest_redaction import MONEY_KEYS, _run, _walk
 
 pytestmark = pytest.mark.integration
 
@@ -308,3 +309,62 @@ def test_a_viewer_reads_the_market_only(world: tuple[TestClient, dict[str, str]]
         "/risk/kill-switch", headers=watcher, json={"active": True, "reason": "not allowed"}
     )
     assert switch.status_code == 403
+
+
+def _store_backtest(database_url: str) -> tuple[int, str]:
+    """A real engine run with a capital of 987654; returns its id and configuration hash."""
+
+    async def main() -> tuple[int, str]:
+        engine = create_async_engine(database_url)
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            instrument = (
+                await session.execute(select(Instrument).where(Instrument.symbol == "REDACT/TEST"))
+            ).scalar_one_or_none()
+            if instrument is None:
+                instrument = Instrument(venue="test", symbol="REDACT/TEST", asset_class="crypto")
+                session.add(instrument)
+                await session.flush()
+            run = _run()
+            run.instrument_id = instrument.id
+            run.id, run.created_at = None, None  # type: ignore[assignment]
+            session.add(run)
+            await session.commit()
+        await engine.dispose()
+        return run.id, run.config_hash
+
+    return asyncio.run(main())
+
+
+def test_the_backtest_routes_hide_amounts_from_a_viewer_only(
+    world: tuple[TestClient, dict[str, str]], postgres_url: str
+) -> None:
+    client, passwords = world
+    run_id, config_hash = _store_backtest(postgres_url)
+    watcher = _ready(client, "watcher", passwords["watcher"])
+    boss = _ready(client, "boss", passwords["boss"])
+
+    for path in ("/backtests?symbol=REDACT/TEST", f"/backtests/{run_id}"):
+        seen = client.get(path, headers=watcher)
+        assert seen.status_code == 200
+        keys, _ = _walk(seen.json())
+        assert keys & MONEY_KEYS == set(), path
+        assert "987654" not in seen.text and config_hash not in seen.text, path
+        # The same request by someone allowed does have them, so the check can fail.
+        full = client.get(path, headers=boss)
+        assert "987654" in full.text and config_hash in full.text, path
+
+
+def test_a_sign_in_overtaken_by_a_change_gets_the_generic_answer(
+    world: tuple[TestClient, dict[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, passwords = world
+
+    async def overtaken(*args: object, **kwargs: object) -> None:
+        raise service.AccountChangedError("Your account changed. Sign in again.")
+
+    monkeypatch.setattr(service, "start_session", overtaken)
+
+    status, body = _login(client, "boss", passwords["boss"])
+
+    assert status == 401
+    assert body["error"]["message"] == "Wrong username or password."  # type: ignore[index]

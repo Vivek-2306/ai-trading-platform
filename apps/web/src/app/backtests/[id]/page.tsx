@@ -175,7 +175,8 @@ export default async function BacktestPage({ params }: { params: Promise<{ id: s
       )}
 
       <p className="text-xs text-muted">
-        Run {run.id} · config {run.config_hash} · code {run.code_version} · data{" "}
+        Run {run.id}
+        {run.config_hash ? ` · config ${run.config_hash}` : ""} · code {run.code_version} · data{" "}
         {run.data_fingerprint.slice(0, 12)}
       </p>
     </div>

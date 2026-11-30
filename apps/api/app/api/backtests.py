@@ -52,8 +52,14 @@ _DETAILS = frozenset({"oos_start", "note", "train_size", "test_size", "stats"})
 _WINDOW = frozenset({"start", "end", "trades", "return_pct", "max_drawdown_pct"})
 
 
+def _coarse(value: Any) -> Any:
+    # Sizes are rounded to the exchange's lot size, so a very exact percentage moves a little
+    # with the capital. Two decimals are plenty to read and give much less away.
+    return round(value, 2) if isinstance(value, float) else value
+
+
 def _only(values: dict[str, Any], safe: frozenset[str]) -> dict[str, Any]:
-    return {key: value for key, value in values.items() if key in safe}
+    return {key: _coarse(value) for key, value in values.items() if key in safe}
 
 
 def _safe_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
@@ -117,7 +123,9 @@ def _summary_fields(run: BacktestRun, symbol: str, amounts: bool) -> dict[str, A
         "timeframe": run.timeframe,
         "strategy": run.strategy,
         "segment": run.segment,
-        "config_hash": run.config_hash,
+        # A short hash of the whole configuration, capital included. With the public code
+        # anyone could try capitals until the hash matches, so it counts as the amount itself.
+        "config_hash": run.config_hash if amounts else "",
         "range_start": run.range_start,
         "range_end": run.range_end,
         "candle_count": run.candle_count,

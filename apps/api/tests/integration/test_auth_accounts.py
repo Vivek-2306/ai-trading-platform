@@ -216,6 +216,33 @@ def test_a_sign_in_in_flight_does_not_survive_a_reset_or_disable(postgres_url: s
     _racing(postgres_url, scenario)
 
 
+def test_a_sign_in_waits_for_a_change_that_is_not_committed_yet(postgres_url: str) -> None:
+    """Truly at the same time: without the row lock the sign-in would read the old password
+    hash, which is still the committed one, and start a session that outlives the change."""
+
+    async def scenario(login: AsyncSession, admin: AsyncSession) -> None:
+        _, password = await service.create_user(admin, username="kit", role=Role.VIEWER, actor="t")
+        checked = await service.authenticate(login, "kit", password)
+        assert checked is not None
+        user_id = checked.id
+        await admin.execute(
+            text("UPDATE users SET password_hash = 'changed' WHERE id = :id"), {"id": user_id}
+        )  # not committed yet
+
+        signing_in = asyncio.create_task(
+            service.start_session(login, checked, password, lifetime=LIFETIME)
+        )
+        finished, _ = await asyncio.wait({signing_in}, timeout=1.5)
+        assert not finished, "the sign-in did not wait for the change"
+        await admin.commit()
+
+        with pytest.raises(service.AccountChangedError):
+            await asyncio.wait_for(signing_in, timeout=10)
+        assert await _sessions_of(admin, user_id) == 0
+
+    _racing(postgres_url, scenario)
+
+
 def test_a_password_change_in_flight_cannot_undo_a_reset(postgres_url: str) -> None:
     async def scenario(owner: AsyncSession, admin: AsyncSession) -> None:
         user, password = await service.create_user(
