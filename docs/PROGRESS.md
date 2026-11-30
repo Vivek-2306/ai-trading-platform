@@ -67,7 +67,8 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-94 done: locked test judged once, no series passed. AITP-95 (records), AITP-96 (engine) and AITP-97 (risk veto) done; self-review findings fixed. Next: the 12a PR.
+AITP-94 done: locked test judged once, no series passed. AITP-95 (records), AITP-96 (engine) and AITP-97 (risk veto) done; self-review findings fixed. **PR #25 open**,
+waiting for the owner's review.
 No paper test has been started; the owner starts it (`python -m app.execution start`).
 Phase 11 and the AITP-93 fix are merged (PRs #23, #24). Nothing in the AI layer has been called live
 (no key yet); Finnhub and Voyage are also untested live.
@@ -79,7 +80,8 @@ the default is to leave news unevaluated. Related: locks are per strategy name a
 
 ## Next up
 
-1. Finish Phase 12a and open its PR, then 12b.
+1. Owner reviews and merges PR #25. Then Phase 12b (AITP-98 … 100), then the owner starts the paper test
+   (restart the worker and scheduler on the merged code first; the price stream must be running).
 2. Owner: add `ANTHROPIC_API_KEY` and your own AI spend limits to the env file when ready for live calls.
 3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
    `SENTRY_DSN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
