@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from app.api.paper import paper_results, paper_trades
 from app.data.models import PaperVerdict, Timeframe
 from app.execution import report
-from app.execution.report import latest_test, record_verdicts, render, results
+from app.execution.report import latest_test, record_verdicts, render, results, stored_through
 from tests.integration.test_market_tables import _migrate
 from tests.integration.test_paper_engine import MINUTE, World, _bar
 
@@ -54,11 +54,17 @@ def test_results_coverage_and_a_verdict_that_is_recorded_once(
             assert (hourly.on_time, hourly.late, hourly.missing) == (1, 1, 4)
 
             moment = hour + DAY  # day 1 is after the one trade closed
-            soon = moment + 2 * HOUR
-            assert await record_verdicts(world.sessions, now=soon) == []  # not settled yet
+
+            async def record(now: datetime) -> list[str]:
+                return await record_verdicts(
+                    world.sessions, await stored_through(world.sessions), now=now
+                )
+
+            assert await record(moment + 2 * HOUR) == []  # not settled yet
             settled = moment + 27 * HOUR
             # Settled, but the candles up to the decision time are not stored: wait.
-            assert await record_verdicts(world.sessions, now=settled) == []
+            assert await record(settled) == []
+            before_the_data = await stored_through(world.sessions)
             async with world.sessions() as session:
                 waiting = await results(session, test, settled)
             assert waiting.status == "waiting_for_data"
@@ -66,8 +72,10 @@ def test_results_coverage_and_a_verdict_that_is_recorded_once(
                 await world.candles(symbol, Timeframe.H1, _bar(moment - HOUR))
                 await world.candles(symbol, Timeframe.D1, _bar(moment.replace(hour=0) - DAY))
 
-            assert await record_verdicts(world.sessions, now=settled) == ["fail"]
-            assert await record_verdicts(world.sessions, now=settled + DAY) == []
+            # The candles arrived after the paper step looked: still not ready.
+            assert await record_verdicts(world.sessions, before_the_data, now=settled) == []
+            assert await record(settled) == ["fail"]
+            assert await record(settled + DAY) == []
 
             async with world.sessions() as session:
                 stored = (

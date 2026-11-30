@@ -911,6 +911,18 @@
             ],
             "title": "Last Price"
           },
+          "last_price_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Price At"
+          },
           "pnl": {
             "anyOf": [
               {
@@ -1036,6 +1048,22 @@
           "open_trades": {
             "title": "Open Trades",
             "type": "integer"
+          },
+          "prices_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices As Of"
+          },
+          "stale_prices": {
+            "title": "Stale Prices",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1046,7 +1074,9 @@
           "metrics",
           "benchmark_return_pct",
           "benchmark_max_drawdown_pct",
-          "checks"
+          "checks",
+          "prices_as_of",
+          "stale_prices"
         ],
         "title": "PerformanceOut",
         "type": "object"

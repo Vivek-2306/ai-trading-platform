@@ -671,6 +671,8 @@ export interface components {
             id: number;
             /** Last Price */
             last_price?: string | null;
+            /** Last Price At */
+            last_price_at?: string | null;
             /** Pnl */
             pnl?: string | null;
             /** Quantity */
@@ -728,6 +730,10 @@ export interface components {
             };
             /** Open Trades */
             open_trades: number;
+            /** Prices As Of */
+            prices_as_of: string | null;
+            /** Stale Prices */
+            stale_prices: boolean;
         };
         /**
          * PlanOut

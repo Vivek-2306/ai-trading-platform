@@ -103,6 +103,37 @@ def test_nothing_after_the_asked_moment_is_used() -> None:
     assert result == without
 
 
+def test_a_position_closed_after_the_moment_counts_as_open_at_it() -> None:
+    moment = START + 95 * DAY
+    # Hit on a candle that opened before the moment but closed after it.
+    late = Position(
+        99, "BTC/USDT", "1d", START + 90 * DAY, D("100"), D("1"), D("0.1"), D("97"), D("106"),
+        exit_ts=moment - DAY, known_at=moment + HOUR, exit_price=D("50"), exit_fee=D("0.1"),
+        pnl=D("-500"), exit_reason="stop",
+    )  # fmt: skip
+
+    result = evaluate(TERMS, [*record(30), late], prices(), moment)
+
+    assert (result.closed_trades, result.open_trades) == (30, 1)
+    assert result.metrics["total_return_pct"] == pytest.approx(5.97, abs=0.02)
+
+
+def test_with_nothing_traded_no_rule_reads_as_met() -> None:
+    falling = evaluate(TERMS, [], prices(drift="-0.001"), START + DAY * 89 + HOUR * 20)
+
+    assert [c.passed for c in falling.checks] == [False, None, None, None]
+    assert falling.checks[0].detail == "0 closed trades, 89 days"
+    assert falling.checks[2].detail == "no closed trades"
+
+
+def test_old_prices_are_flagged() -> None:
+    fresh = evaluate(TERMS, [], prices(days=3), START + 2 * DAY)
+    old = evaluate(TERMS, [], prices(days=3), START + 5 * DAY)
+
+    assert not fresh.stale_prices and old.stale_prices
+    assert old.prices_as_of == START + 3 * DAY
+
+
 def test_the_benchmark_pays_the_same_costs() -> None:
     flat = benchmark_curve(TERMS, prices(days=2), curve_times(START, START + DAY))
 

@@ -75,7 +75,7 @@ export function PerformanceCard({ results }: { results: PaperResults }) {
   const m = now.metrics;
   return (
     <Card>
-      <h2 className="font-medium">Now</h2>
+      <h2 className="font-medium">Results as of {time(now.as_of)}</h2>
       <p className="text-sm text-muted">
         Since {day(results.test?.started_at ?? now.as_of)}, starting with{" "}
         {money(results.test?.capital)} USDT of paper money.
@@ -94,6 +94,13 @@ export function PerformanceCard({ results }: { results: PaperResults }) {
         <Stat label="Win rate" value={pct(m.win_rate_pct, 0)} />
         <Stat label="Fees (closed)" value={money(m.fees_paid)} />
       </dl>
+      {now.stale_prices && (
+        <p role="alert" className="mt-2 text-sm text-bad">
+          Prices are stale
+          {now.prices_as_of ? `: the oldest is from ${time(now.prices_as_of)}.` : "."} Check that
+          the services are running.
+        </p>
+      )}
       {(m.warnings ?? []).map((warning) => (
         <p key={warning} role="note" className="mt-2 text-sm text-bad">
           {warning}
@@ -125,7 +132,7 @@ export function TradeList({ title, trades }: { title: string; trades: PaperTrade
                 Bought {money(trade.entry_price)} on {time(trade.entry_ts)}.{" "}
                 {trade.exit_ts
                   ? `${REASONS[trade.exit_reason ?? ""] ?? trade.exit_reason}: sold ${money(trade.exit_price)} on ${time(trade.exit_ts)}.`
-                  : `Open. Stop ${money(trade.stop)}, target ${money(trade.target)}, last price ${money(trade.last_price)} (result if sold now).`}
+                  : `Open. Stop ${money(trade.stop)}, target ${money(trade.target)}. The result is as if sold at ${money(trade.last_price)}${trade.last_price_at ? `, the price on ${time(trade.last_price_at)}` : ""}.`}
               </p>
             </li>
           ))}

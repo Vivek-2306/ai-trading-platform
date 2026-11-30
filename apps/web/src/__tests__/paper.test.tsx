@@ -42,6 +42,8 @@ const running: PaperResults = {
       { rule: "At least 30 closed trades and 90 days", passed: false, detail: "1 closed trades" },
       { rule: "Total return above holding the three markets", passed: null, detail: "no price" },
     ],
+    prices_as_of: "2027-01-08T00:00:00Z",
+    stale_prices: true,
   },
   coverage: [{ timeframe: "1h", expected: 600, on_time: 590, late: 4, missing: 6 }],
   not_opened: { "skipped: max_open_positions": 2 },
@@ -63,6 +65,7 @@ const trades: PaperTrades = {
       exit_reason: "stop",
       pnl: "-4.2",
       last_price: null,
+      last_price_at: null,
     },
   ],
   open: [
@@ -80,6 +83,7 @@ const trades: PaperTrades = {
       exit_reason: null,
       pnl: "1.5",
       last_price: "3030",
+      last_price_at: "2027-01-08T00:00:00Z",
     },
   ],
 };
@@ -115,7 +119,9 @@ describe("paper trading page", () => {
     expect(screen.getByText("Not met")).toBeDefined();
     expect(screen.getByText("Unknown")).toBeDefined();
     expect(screen.getByText(/Stop-loss: sold 58,470/)).toBeDefined();
-    expect(screen.getByText(/Open\. Stop 2,850/)).toBeDefined();
+    expect(screen.getByText(/Open\. Stop 2,850.*the price on 2027-01-08/)).toBeDefined();
+    expect(screen.getByText("Results as of 2027-01-10 00:00 UTC")).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toContain("Prices are stale");
     expect(screen.getByText("Closed trades (1)")).toBeDefined();
     expect(screen.getByText(/590 of 600 on time, 4 late, 6/)).toBeDefined();
     expect(screen.getByText("BUY not opened (skipped: max open positions): 2")).toBeDefined();

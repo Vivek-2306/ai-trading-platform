@@ -22,6 +22,7 @@ from app.data.models import (
     SignalAction,
     Timeframe,
 )
+from app.execution.account import active_test
 from app.execution.engine import MAX_SIGNAL_DELAY, SYMBOLS, VENUE
 from app.risk.killswitch import kill_switch_state
 from app.signals.rules import RULE_VERSION
@@ -157,6 +158,8 @@ async def _stale(session: AsyncSession, now: datetime) -> list[Alert]:
             select(Instrument).where(Instrument.venue == VENUE, Instrument.symbol.in_(SYMBOLS))
         )
     ).scalars()
+    # A running paper test needs the live feed even if it never produced a candle.
+    testing = await active_test(session) is not None
     alerts = []
     for instrument in list(instruments):
         for timeframe, limit in STALE_AFTER.items():
@@ -168,6 +171,15 @@ async def _stale(session: AsyncSession, now: datetime) -> list[Alert]:
                     .limit(1)
                 )
             ).scalar_one_or_none()
+            if newest is None and testing and timeframe == "1m":
+                alerts.append(
+                    Alert(
+                        f"stale:{instrument.symbol}:1m:never",
+                        "stale_data",
+                        f"Stale data: {instrument.symbol}\nThe live price feed has stored nothing, "
+                        "and the paper test needs it to open trades. Is the stream running?",
+                    )
+                )
             if newest is None or now - (newest + _LENGTH[timeframe]) <= limit:
                 continue
             # Keyed by the last candle: one alert per outage.

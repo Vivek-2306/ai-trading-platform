@@ -9,12 +9,14 @@ and waiting for a better day cannot change it.
 Amounts reveal the paper capital, which is a private setting: never commit a generated report.
 """
 
+import hashlib
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -50,6 +52,7 @@ MIN_PROFIT_FACTOR = 1.2
 SETTLE = timedelta(hours=26)
 # The strategy the one-time locked test judged on 2026-11-30. No series passed it.
 JUDGED_FINGERPRINT = "cfa6730bec65302f"
+STALE_PRICE_AFTER = timedelta(hours=3)
 _STEP = {"1h": timedelta(hours=1), "1d": timedelta(days=1)}
 
 
@@ -84,11 +87,21 @@ class Prices:
     closes: Mapping[str, Sequence[tuple[datetime, Decimal]]]  # (when it closed, price)
     first_open: Mapping[str, tuple[datetime, Decimal]]
 
-    def at(self, symbol: str, when: datetime) -> Decimal | None:
-        """The last price known at `when`."""
+    def last(self, symbol: str, when: datetime) -> tuple[datetime, Decimal] | None:
+        """The last price known at `when`, and when it was set."""
         series = self.closes.get(symbol, ())
         index = bisect_right(series, when, key=lambda item: item[0])
-        return series[index - 1][1] if index else None
+        return series[index - 1] if index else None
+
+    def at(self, symbol: str, when: datetime) -> Decimal | None:
+        found = self.last(symbol, when)
+        return None if found is None else found[1]
+
+    def as_of(self, when: datetime) -> datetime | None:
+        """How recent the oldest of the three markets' last prices is. None if one has none."""
+        found = [self.last(symbol, when) for symbol in SYMBOLS]
+        times = [item[0] for item in found if item is not None]
+        return min(times) if len(times) == len(SYMBOLS) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +139,11 @@ class Evaluation:
     benchmark_max_drawdown_pct: float | None
     checks: list[Check]
     passed: bool | None  # None until the sample rule is met
+    prices_as_of: datetime | None = None
+
+    @property
+    def stale_prices(self) -> bool:
+        return self.prices_as_of is None or self.as_of - self.prices_as_of > STALE_PRICE_AFTER
 
 
 def curve_times(start: datetime, end: datetime) -> list[datetime]:
@@ -246,17 +264,27 @@ def evaluate(
     # No losing trade at all leaves the ratio undefined; with any profit that clears the bar.
     factor_ok = factor >= MIN_PROFIT_FACTOR if factor is not None else measured.net_pnl > 0
     factor_text = "no losing trades" if factor is None else f"{factor:.2f}"
+    # With nothing traded, "met" or "not met" would only mislead.
+    traded = any(p.entry_ts <= as_of for p in positions)
+    if not count:
+        factor_text = "no closed trades"
     checks = [
         Check(
             f"At least {MIN_TRADES} closed trades and {MIN_DAYS} days",
             enough,
-            f"{count} closed trades, {days:.0f} days",
+            f"{count} closed trades, {int(days)} days",
         ),
-        Check("Total return above 0 after costs", returned > 0, f"{returned:.2f}%"),
-        Check(f"Profit factor at least {MIN_PROFIT_FACTOR}", factor_ok, factor_text),
+        Check(
+            "Total return above 0 after costs", returned > 0 if traded else None, f"{returned:.2f}%"
+        ),
+        Check(
+            f"Profit factor at least {MIN_PROFIT_FACTOR}",
+            factor_ok if count else None,
+            factor_text,
+        ),
         Check(
             "Total return above holding the three markets",
-            None if bench_return is None else returned > bench_return,
+            None if bench_return is None or not traded else returned > bench_return,
             "no benchmark price yet"
             if bench_return is None
             else f"{returned:.2f}% vs {bench_return:.2f}%",
@@ -275,6 +303,7 @@ def evaluate(
         benchmark_max_drawdown_pct=bench_fall,
         checks=checks,
         passed=passed,
+        prices_as_of=prices.as_of(as_of),
     )
 
 
@@ -464,9 +493,16 @@ async def latest_test(session: AsyncSession, test_id: int | None = None) -> Pape
 
 async def results(session: AsyncSession, test: PaperTest, now: datetime) -> Results:
     positions = await load_positions(session, test.id)
-    until = min(now, test.ended_at) if test.ended_at else now
+    # An ended test opens nothing more, but its open positions are followed to their exit: the
+    # figures run to the last of those exits (to now while any is still open).
+    until = now
+    if test.ended_at and all(p.known_at is not None for p in positions):
+        until = max([test.ended_at, *(p.known_at for p in positions if p.known_at)])
+        until = min(until, now)
     prices = await load_prices(session, test.started_at, until)
     current = evaluate(terms_of(test), positions, prices, until)
+    # Signals only matter while the test was running.
+    watched = min(now, test.ended_at) if test.ended_at else now
     verdict = await session.get(PaperVerdict, test.id)
     if verdict is not None:
         status = verdict.status
@@ -491,29 +527,47 @@ async def results(session: AsyncSession, test: PaperTest, now: datetime) -> Resu
         strategy_warning(test),
         current,
         verdict,
-        await coverage(session, test, until),
+        await coverage(session, test, watched),
         await not_opened(session, test.id),
         await _gaps_skipped(session, test.id),
         by_series,
     )
 
 
-async def _caught_up(session: AsyncSession, moment: datetime) -> bool:
-    """Are the candles up to the decision time stored, for every series?"""
-    ids = (await _instrument_ids(session)).values()
-    for instrument_id in ids:
-        for timeframe, step in _STEP.items():
-            newest = (
-                await session.execute(
-                    select(Candle.ts)
-                    .where(Candle.instrument_id == instrument_id, Candle.timeframe == timeframe)
-                    .order_by(Candle.ts.desc())
-                    .limit(1)
-                )
-            ).scalar_one_or_none()
-            if newest is None or newest + step < floor_time(moment, step):
-                return False
-    return len(ids) == len(SYMBOLS)
+Stored = dict[tuple[int, str], datetime]  # (instrument, timeframe) -> newest candle's close
+
+
+async def stored_through(sessions: async_sessionmaker[AsyncSession]) -> Stored:
+    """How far the candles of the six series reach. Read it BEFORE a paper step: the step is then
+    known to have seen at least this much."""
+    through: Stored = {}
+    async with sessions() as session:
+        for instrument_id in (await _instrument_ids(session)).values():
+            for timeframe, step in _STEP.items():
+                newest = (
+                    await session.execute(
+                        select(Candle.ts)
+                        .where(Candle.instrument_id == instrument_id, Candle.timeframe == timeframe)
+                        .order_by(Candle.ts.desc())
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if newest is not None:
+                    through[(instrument_id, timeframe)] = newest + step
+    return through
+
+
+def _reaches(stored: Stored, moment: datetime) -> bool:
+    """Were the candles up to the decision time stored, for every series?"""
+    return len(stored) == len(SYMBOLS) * len(_STEP) and all(
+        through >= floor_time(moment, _STEP[timeframe])
+        for (_, timeframe), through in stored.items()
+    )
+
+
+def report_code() -> str:
+    """Identifies the code that applied the rules (it is in neither frozen fingerprint)."""
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
 
 
 def check_record(check: Check) -> dict[str, Any]:
@@ -521,9 +575,15 @@ def check_record(check: Check) -> dict[str, Any]:
 
 
 async def record_verdicts(
-    sessions: async_sessionmaker[AsyncSession], *, now: datetime | None = None
+    sessions: async_sessionmaker[AsyncSession],
+    stored: Stored,
+    *,
+    now: datetime | None = None,
 ) -> list[str]:
-    """Store the verdict of every test that is due one. Each test gets one, ever."""
+    """Store the verdict of every test that is due one. Each test gets one, ever.
+
+    `stored` is `stored_through` from before the latest paper step. A verdict cannot be
+    corrected, so candles that arrived after the step must not make a test look ready."""
     now = now or datetime.now(UTC)
     recorded = []
     async with sessions() as session:
@@ -534,7 +594,7 @@ async def record_verdicts(
                 continue
             positions = await load_positions(session, test.id)
             moment = decision_time(terms_of(test), positions, test.ended_at, now)
-            if moment is None or now < moment + SETTLE or not await _caught_up(session, moment):
+            if moment is None or now < moment + SETTLE or not _reaches(stored, moment):
                 continue
             prices = await load_prices(session, test.started_at, moment)
             judged = evaluate(terms_of(test), positions, prices, moment)
@@ -552,6 +612,7 @@ async def record_verdicts(
                         "metrics": judged.metrics,
                         "benchmark_return_pct": judged.benchmark_return_pct,
                         "warning": strategy_warning(test),
+                        "report_code": report_code(),
                     },
                     recorded_at=now,
                 )
@@ -607,6 +668,19 @@ def render(r: Results) -> str:
         "",
         f"## As of {now.as_of:%Y-%m-%d %H:%M} UTC",
         "",
+        *(
+            [
+                "**Prices are stale"
+                + (
+                    f": the oldest is from {now.prices_as_of:%Y-%m-%d %H:%M} UTC.**"
+                    if now.prices_as_of
+                    else ": a market has no price yet.**"
+                ),
+                "",
+            ]
+            if now.stale_prices
+            else []
+        ),
         f"- Closed trades {now.closed_trades}, open {now.open_trades}",
         f"- Return {m['total_return_pct']:.2f}% (holding the three markets: {bench})",
         f"- Win rate {win}, profit factor {factor}, worst fall {m['max_drawdown_pct']:.2f}%",

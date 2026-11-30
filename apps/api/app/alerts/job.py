@@ -1,8 +1,8 @@
 """Send each alert once.
 
 An alert is claimed in the database before it is sent. If the process dies mid-send, or
-Telegram's answer is lost, it is not sent again: a missed alert is better than repeats. Only an
-attempt that certainly did not arrive is retried.
+Telegram's answer is lost, it is not sent again: a missed alert is better than repeats. An
+attempt that certainly did not arrive is retried for as long as the event is still recent.
 """
 
 from collections import Counter
@@ -18,7 +18,6 @@ from app.alerts.telegram import Outcome
 from app.data.models import AlertDelivery
 
 MAX_PER_RUN = 15  # Telegram limits how fast one chat may receive
-MAX_ATTEMPTS = 5
 
 
 class Sender(Protocol):
@@ -44,11 +43,7 @@ async def _claim(session: AsyncSession, alert: Alert, now: datetime) -> bool:
     if not claimed:
         again = await session.execute(
             update(AlertDelivery)
-            .where(
-                AlertDelivery.key == alert.key,
-                AlertDelivery.status == Outcome.RETRY.value,
-                AlertDelivery.attempts < MAX_ATTEMPTS,
-            )
+            .where(AlertDelivery.key == alert.key, AlertDelivery.status == Outcome.RETRY.value)
             .values(status="sending", attempts=AlertDelivery.attempts + 1, updated_at=now)
             .returning(AlertDelivery.key)
         )
@@ -77,7 +72,8 @@ async def send_alerts(
             )
             await session.commit()
             done[outcome.value] += 1
-            # Stop early when Telegram cannot be reached or asks us to slow down.
-            if outcome is Outcome.RETRY or sum(done.values()) >= MAX_PER_RUN:
+            # Stop at the first sign of trouble: during an outage, carrying on would mark alert
+            # after alert as lost. The rest wait for the next run.
+            if outcome in (Outcome.RETRY, Outcome.UNKNOWN) or sum(done.values()) >= MAX_PER_RUN:
                 break
     return dict(done)

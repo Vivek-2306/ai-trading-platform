@@ -418,6 +418,8 @@ export type PaperResults = {
     benchmark_return_pct: number | null;
     benchmark_max_drawdown_pct: number | null;
     checks: PaperCheck[];
+    prices_as_of: string | null;
+    stale_prices: boolean;
   } | null;
   verdict: { status: string; decided_as_of: string; checks: PaperCheck[] } | null;
   coverage: {
@@ -446,6 +448,7 @@ export type PaperTrade = {
   exit_reason: string | null;
   pnl: string | null;
   last_price: string | null;
+  last_price_at: string | null;
 };
 
 export type PaperTrades = { open: PaperTrade[]; closed: PaperTrade[]; closed_total: number };

@@ -10,7 +10,7 @@ command it. Off unless both settings below are set.
 | BUY signal | A risk-approved BUY made within 60 minutes of its candle closing, in the last hour. Not sent while the kill switch is on. Shows entry, stop and target. |
 | Paper trade opened or closed | A paper test's fill in the last 6 hours. A close shows the result as a percentage after costs. |
 | Kill switch | Every change in the last 24 hours, with its reason (do not put private things in the reason). |
-| Stale data | No new 1-hour candle for over 3 hours, or no new 1-minute candle (live price feed) for over 30 minutes. Once per outage and market. |
+| Stale data | No new 1-hour candle for over 3 hours, or no new 1-minute candle (live price feed) for over 30 minutes. Once per outage and market. While a paper test runs, also if the live feed has never stored anything. |
 
 Messages never contain position sizes, money amounts or your capital. Telegram does see the
 messages: markets, prices, and what the system decided.
@@ -44,11 +44,13 @@ If the token leaks, send `/revoke` to @BotFather and use the new one.
 
 ## How delivery works
 
-The `send_alerts` job runs every 5 minutes, separate from the trading jobs, so a Telegram problem
-never delays them. Each alert is claimed in the database before sending (`alert_deliveries`), so it is
-sent **at most once**. It is retried (up to 5 attempts, while the event is still recent) only when it
+The `send_alerts` job runs every 5 minutes, separate from the trading jobs, so a Telegram failure
+cannot stop them (on a single worker, slow requests can make them wait a few seconds to minutes).
+Each alert is claimed in the database before sending (`alert_deliveries`), so it is
+sent **at most once**. It is retried, for as long as the event is still recent, only when it
 certainly did not arrive: no connection, or Telegram asking to slow down. If the answer is lost, it is
-not sent again, so an alert can occasionally be missed. At most 15 messages go out per run.
+not sent again, so an alert can occasionally be missed. A run stops at the first failure, and at most
+15 messages go out per run.
 
 The token is part of Telegram's web address. The sender logs only error types and status codes, and
 the log redaction also hides such addresses (also in error reports to Sentry, if that is on).

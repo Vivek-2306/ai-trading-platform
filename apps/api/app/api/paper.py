@@ -63,6 +63,9 @@ class PerformanceOut(BaseModel):
     benchmark_return_pct: float | None
     benchmark_max_drawdown_pct: float | None
     checks: list[CheckOut]
+    # How recent the oldest of the three markets' last prices is; stale after 3 hours.
+    prices_as_of: datetime | None
+    stale_prices: bool
 
 
 class CoverageOut(BaseModel):
@@ -112,6 +115,7 @@ class PaperTradeOut(BaseModel):
     # Closed: the result after both fees. Open: the same if sold at `last_price` now.
     pnl: Decimal | None = None
     last_price: Decimal | None = None
+    last_price_at: datetime | None = None  # it may be old, or from before the entry
 
 
 class PaperTrades(BaseModel):
@@ -166,6 +170,8 @@ async def paper_results(session: SessionDep, test_id: TestId = None) -> PaperRes
             benchmark_return_pct=now.benchmark_return_pct,
             benchmark_max_drawdown_pct=now.benchmark_max_drawdown_pct,
             checks=[CheckOut(rule=c.rule, passed=c.passed, detail=c.detail) for c in now.checks],
+            prices_as_of=now.prices_as_of,
+            stale_prices=now.stale_prices,
         ),
         verdict=None
         if r.verdict is None
@@ -206,7 +212,7 @@ async def paper_trades(
         return PaperTrades()
     now = datetime.now(UTC)
     positions = await load_positions(session, test.id)
-    prices = await load_prices(session, now, now)  # only the newest closes are needed
+    prices = await load_prices(session, test.started_at, now)  # the same prices as /results
     terms = terms_of(test)
     symbols = {i.symbol for i in (await session.execute(select(Instrument))).scalars()}
     open_, closed = [], []
@@ -226,8 +232,9 @@ async def paper_trades(
             pnl=p.pnl,
         )
         if p.pnl is None:
-            last = prices.at(p.symbol, now) if p.symbol in symbols else None
-            if last is not None:
+            found = prices.last(p.symbol, now) if p.symbol in symbols else None
+            if found is not None:
+                out.last_price_at, last = found
                 out.last_price = last
                 out.pnl = terms.sale_value(p.quantity, last) - (
                     p.quantity * p.entry_price + p.entry_fee

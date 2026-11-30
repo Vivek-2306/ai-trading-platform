@@ -63,7 +63,11 @@ export default async function Paper() {
           <PerformanceCard results={results} />
           <TradeList title="Open positions" trades={paper.trades.open} />
           <TradeList
-            title={`Closed trades (${paper.trades.closed_total})`}
+            title={
+              paper.trades.closed_total > paper.trades.closed.length
+                ? `Closed trades (newest ${paper.trades.closed.length} of ${paper.trades.closed_total})`
+                : `Closed trades (${paper.trades.closed_total})`
+            }
             trades={paper.trades.closed}
           />
           <CoverageCard results={results} />

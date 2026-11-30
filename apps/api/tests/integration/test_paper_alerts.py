@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import delete, select
 
-from app.alerts.job import MAX_ATTEMPTS, send_alerts
+from app.alerts.job import send_alerts
 from app.alerts.telegram import Outcome
 from app.data.models import AlertDelivery, KillSwitchEvent, Timeframe
 from app.risk.killswitch import set_kill_switch
@@ -106,16 +106,30 @@ def test_only_an_undelivered_alert_is_retried(postgres_url: str) -> None:
             down = Fake(Outcome.RETRY)
             assert await send_alerts(world.sessions, down, now=now) == {"retry": 1}
             assert await status() == ("retry", 1)
-            for attempt in range(2, MAX_ATTEMPTS + 3):
+            for attempt in range(2, 9):  # a long outage does not use the alert up
                 still_down = Fake(Outcome.RETRY)
                 await send_alerts(world.sessions, still_down, now=now + attempt * MINUTE)
-            assert await status() == ("retry", MAX_ATTEMPTS)  # gives up in the end
+            assert await status() == ("retry", 8)
+            past = Fake()  # once the event is old, it is no longer tried
+            await send_alerts(world.sessions, past, now=now + timedelta(days=2))
+            assert about_it(past) == 0
 
             async with world.sessions() as session:
                 await session.execute(delete(AlertDelivery).where(AlertDelivery.key == key))
                 await session.commit()
+            # Two runs at the same moment: the claim lets only one of them send it.
+            one, two = Fake(), Fake()
+            await asyncio.gather(
+                send_alerts(world.sessions, one, now=now + 15 * MINUTE),
+                send_alerts(world.sessions, two, now=now + 15 * MINUTE),
+            )
+            assert about_it(one) + about_it(two) == 1
+            async with world.sessions() as session:
+                await session.execute(delete(AlertDelivery))
+                await session.commit()
             lost = Fake(Outcome.UNKNOWN)
             await send_alerts(world.sessions, lost, now=now + 20 * MINUTE)
+            assert len(lost.sent) == 1  # the run stops: the others are not risked
             after = Fake()
             await send_alerts(world.sessions, after, now=now + 25 * MINUTE)
             assert (about_it(lost), about_it(after)) == (1, 0)
