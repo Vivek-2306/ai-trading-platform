@@ -1,6 +1,9 @@
 /** Only these API paths may be reached from the browser (and so from the public tunnel). */
 export const ALLOWED_API_PATHS = new Set(["/health", "/health/ready", "/version", "/data/stream"]);
 
+/** Health and version need no session; the live stream does. */
+export const PUBLIC_API_PATHS = new Set(["/health", "/health/ready", "/version"]);
+
 /** The live stream is the only path that takes a query string, and only a symbol like BTC/USDT. */
 const STREAM_PATH = "/data/stream";
 const SYMBOL = /^[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}$/;

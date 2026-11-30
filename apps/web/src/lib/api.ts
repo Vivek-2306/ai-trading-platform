@@ -3,10 +3,22 @@ import { headers } from "next/headers";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { safeRequestId } from "@/lib/proxy-target";
+import { sessionToken } from "@/lib/session";
 
-/** Server-side client: talks to the API directly (the browser goes through /api). */
-export function serverApi() {
-  return createApiClient(env().API_URL);
+/** Server-side client: talks to the API directly (the browser goes through /api), signed in
+ * as the current visitor. */
+export async function serverApi() {
+  const client = createApiClient(env().API_URL);
+  const token = await sessionToken();
+  if (token) {
+    client.use({
+      onRequest({ request }) {
+        request.headers.set("authorization", `Bearer ${token}`);
+        return request;
+      },
+    });
+  }
+  return client;
 }
 
 export type SystemStatus =
@@ -20,7 +32,7 @@ export type SystemStatus =
   | { api: "down" };
 
 export async function getSystemStatus(): Promise<SystemStatus> {
-  const client = serverApi();
+  const client = createApiClient(env().API_URL);
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   const init = {
     cache: "no-store" as const,
@@ -67,7 +79,7 @@ export type DataQuality = {
 export async function getDataQuality(): Promise<DataQuality | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/data/quality", {
+    const { data } = await (await serverApi()).GET("/data/quality", {
       cache: "no-store",
       headers: { "x-request-id": requestId },
       signal: AbortSignal.timeout(8000),
@@ -100,7 +112,7 @@ export type Candle = {
 export async function getInstruments(): Promise<MarketInstrument[] | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/data/instruments", {
+    const { data } = await (await serverApi()).GET("/data/instruments", {
       cache: "no-store",
       headers: { "x-request-id": requestId },
       signal: AbortSignal.timeout(6000),
@@ -120,7 +132,7 @@ export async function getCandles(
 ): Promise<Candle[] | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/data/candles", {
+    const { data } = await (await serverApi()).GET("/data/candles", {
       params: { query: { instrument_id: instrumentId, timeframe, limit } },
       cache: "no-store",
       headers: { "x-request-id": requestId },
@@ -203,7 +215,7 @@ export type Signal = {
 export async function getLatestSignals(): Promise<Signal[] | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/signals/latest", {
+    const { data } = await (await serverApi()).GET("/signals/latest", {
       cache: "no-store",
       headers: { "x-request-id": requestId },
       signal: AbortSignal.timeout(6000),
@@ -219,7 +231,7 @@ export async function getLatestSignals(): Promise<Signal[] | null> {
 export async function getRecentSignals(limit = 20): Promise<Signal[] | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/signals", {
+    const { data } = await (await serverApi()).GET("/signals", {
       params: { query: { limit } },
       cache: "no-store",
       headers: { "x-request-id": requestId },
@@ -256,7 +268,7 @@ export type RiskStatus = {
 export async function getRiskStatus(): Promise<RiskStatus | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/risk/status", {
+    const { data } = await (await serverApi()).GET("/risk/status", {
       cache: "no-store",
       headers: { "x-request-id": requestId },
       signal: AbortSignal.timeout(6000),
@@ -264,6 +276,47 @@ export async function getRiskStatus(): Promise<RiskStatus | null> {
     return (data as RiskStatus | undefined) ?? null;
   } catch (error) {
     logger.warn({ request_id: requestId, err: String(error) }, "risk_status_unavailable");
+    return null;
+  }
+}
+
+/** Only whether the kill switch is on, for roles that may not see the risk limits. */
+export async function getKillSwitchActive(): Promise<boolean | null> {
+  const requestId = safeRequestId((await headers()).get("x-request-id"));
+  try {
+    const { data } = await (await serverApi()).GET("/risk/kill-switch", {
+      cache: "no-store",
+      headers: { "x-request-id": requestId },
+      signal: AbortSignal.timeout(6000),
+    });
+    return data?.active ?? null;
+  } catch (error) {
+    logger.warn({ request_id: requestId, err: String(error) }, "kill_switch_unavailable");
+    return null;
+  }
+}
+
+export type Account = {
+  username: string;
+  role: string;
+  is_active: boolean;
+  must_change_password: boolean;
+  created_at: string;
+  last_login_at: string | null;
+};
+
+/** Every account (super admin only), or null if the API cannot answer. */
+export async function getUsers(): Promise<Account[] | null> {
+  const requestId = safeRequestId((await headers()).get("x-request-id"));
+  try {
+    const { data } = await (await serverApi()).GET("/users", {
+      cache: "no-store",
+      headers: { "x-request-id": requestId },
+      signal: AbortSignal.timeout(6000),
+    });
+    return data ?? null;
+  } catch (error) {
+    logger.warn({ request_id: requestId, err: String(error) }, "users_unavailable");
     return null;
   }
 }
@@ -364,7 +417,7 @@ export type BacktestDetail = BacktestSummary & {
 export async function getBacktests(limit = 30): Promise<BacktestSummary[] | null> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data } = await serverApi().GET("/backtests", {
+    const { data } = await (await serverApi()).GET("/backtests", {
       params: { query: { limit } },
       cache: "no-store",
       headers: { "x-request-id": requestId },
@@ -381,7 +434,7 @@ export async function getBacktests(limit = 30): Promise<BacktestSummary[] | null
 export async function getBacktest(id: number): Promise<BacktestDetail | null | undefined> {
   const requestId = safeRequestId((await headers()).get("x-request-id"));
   try {
-    const { data, response } = await serverApi().GET("/backtests/{run_id}", {
+    const { data, response } = await (await serverApi()).GET("/backtests/{run_id}", {
       params: { path: { run_id: id } },
       cache: "no-store",
       headers: { "x-request-id": requestId },
@@ -462,7 +515,7 @@ export async function getPaper(): Promise<{ results: PaperResults; trades: Paper
     signal: AbortSignal.timeout(10_000),
   });
   try {
-    const client = serverApi();
+    const client = await serverApi();
     const [results, trades] = await Promise.all([
       client.GET("/paper/results", init()),
       client.GET("/paper/trades", init()),

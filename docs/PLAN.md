@@ -250,11 +250,28 @@ Approved 2026-11-30. Swing only: the earlier outline also named scalping, which 
 
 **Out of scope:** commands from Telegram, trading from the web page, real orders.
 
+### Phase 13 — Login and access control (`phase-13-auth`)
+
+Requested by the owner on 2026-11-30. **Goal:** nobody reads or changes anything without signing in,
+and each user can do only what their role allows. One PR although it is over the size guideline:
+protecting the API without the web login (or the reverse) would leave `develop` unusable.
+
+- AITP-101 Users, password hashing, sessions, auth audit log, super admin bootstrap and CLI
+- AITP-102 Login API: sign in, sign out, current user, change password, failed-login throttling
+- AITP-103 Authorization on every endpoint: roles and permissions, deny-by-default test, redaction
+- AITP-104 User management API (super admin)
+- AITP-105 Web login, secure session cookie, protected pages, forced password change, sign out
+- AITP-106 Web pages by role and user management
+- AITP-107 Production, tunnel and docs (ADR 0005), end-to-end check, first super admin
+
+**Out of scope:** self sign-up, email or password-reset links, social login, two-factor sign-in,
+API keys for third parties, per-user portfolios or settings.
+
 ### Phase 14 — News feed (`phase-14-news-feed`)
 
 **Goal:** read stored news quickly, with an AI summary prepared in advance, and keep article text for
 180 days only. Approved 2026-11-30. News is already stored in PostgreSQL (AITP-87), so there is no new
-database. Starts after Phase 13 is merged: the new API needs its sign-in and its migrations follow `0016`.
+database. Started after Phase 13 was merged: the new API needs its sign-in and its migrations follow `0016`.
 
 - AITP-108 Remove old article text. AC: a daily job acts on articles first seen over 180 days ago (a setting);
   title, text, link, AI summary, embeddings and the headline copies saved with signal explanations are

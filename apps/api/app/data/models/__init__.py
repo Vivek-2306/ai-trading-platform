@@ -2,6 +2,7 @@
 
 from app.data.models.ai import AiCall, SignalExplanation
 from app.data.models.alerts import AlertDelivery
+from app.data.models.auth import AuthEvent, AuthSession, Role, User
 from app.data.models.backtests import BacktestRun, OosLock
 from app.data.models.market import AssetClass, Candle, Instrument, Timeframe
 from app.data.models.news import NewsEmbedding, NewsItem, NewsScore
@@ -13,6 +14,8 @@ __all__ = [
     "AiCall",
     "AlertDelivery",
     "AssetClass",
+    "AuthEvent",
+    "AuthSession",
     "BacktestRun",
     "Candle",
     "Instrument",
@@ -25,8 +28,10 @@ __all__ = [
     "PaperOrder",
     "PaperTest",
     "PaperVerdict",
+    "Role",
     "Signal",
     "SignalAction",
     "SignalExplanation",
     "Timeframe",
+    "User",
 ]

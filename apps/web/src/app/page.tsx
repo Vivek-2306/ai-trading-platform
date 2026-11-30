@@ -1,6 +1,14 @@
+import { AccessNotice } from "@/components/access-notice";
 import { Card, CardTitle } from "@/components/ui/card";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/session";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const access = await requireAccess("market:read");
+  if (!access.ok) return <AccessNotice reason={access.reason} />;
+  const cards = can(access.user, "portfolio:read") ? ["Signals", "Risk", "Portfolio"] : ["Signals"];
   return (
     <div className="space-y-6">
       <div>
@@ -8,7 +16,7 @@ export default function Home() {
         <p className="mt-1 text-muted">Signals, risk and portfolio will appear here.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {["Signals", "Risk", "Portfolio"].map((name) => (
+        {cards.map((name) => (
           <Card key={name}>
             <CardTitle>{name}</CardTitle>
             <p className="mt-3 text-2xl font-semibold">NO TRADE</p>

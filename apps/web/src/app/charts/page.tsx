@@ -1,9 +1,11 @@
+import { AccessNotice } from "@/components/access-notice";
 import { ChartControls, type ChartTimeframe, TIMEFRAMES } from "@/components/chart-controls";
 import { LiveChart } from "@/components/live-chart";
 import { Card } from "@/components/ui/card";
 import { getCandles, getInstruments } from "@/lib/api";
 import { toChartData } from "@/lib/chart-data";
 import { formingCandle } from "@/lib/live";
+import { requireAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,8 @@ export default async function Charts({
 }: {
   searchParams: Promise<{ instrument?: string; timeframe?: string }>;
 }) {
+  const access = await requireAccess("market:read");
+  if (!access.ok) return <AccessNotice reason={access.reason} />;
   const query = await searchParams;
   const instruments = await getInstruments();
   const heading = <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Charts</h1>;

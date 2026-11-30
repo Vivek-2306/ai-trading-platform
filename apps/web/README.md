@@ -39,3 +39,5 @@ pnpm tunnel                                                    # the web app + n
 It prints a public `https://….ngrok-free.dev` link. Open it on the device (the laptop must stay on).
 The first visit shows ngrok's "Visit site" page; tap through it. Ctrl+C stops everything. The link
 is public while it runs, so stop it when you are done. One-time setup: `ngrok config add-authtoken <token>`.
+
+Every page needs a sign-in; see `docs/AUTH.md`. Pages call `requireAccess(...)` themselves.

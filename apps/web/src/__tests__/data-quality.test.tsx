@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataQualityCard } from "@/components/data-quality";
 import { getDataQuality } from "@/lib/api";
 
+vi.mock("@/lib/session", () => import("./session-mock"));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-request-id": "req-1" }) }));
 
 const item = {

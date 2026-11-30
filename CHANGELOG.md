@@ -6,6 +6,18 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Accounts: users with Argon2id password hashes, revocable server-side sessions (only token hashes stored), an append-only sign-in audit log (migration `0016`) and `python -m app.auth` commands. `pnpm db:migrate` creates the first super admin with a random one-time password if none exists (AITP-101).
+- Sign-in API (`POST /auth/login`, `/auth/logout`, `/auth/change-password`, `GET /auth/me`): bearer session tokens, the same answer for every kind of failed sign-in, attempts throttled in Redis (refused if Redis is down), and a temporary password must be changed before anything else works (AITP-102).
+- **Breaking:** every API route except health, version and sign-in now needs a session and a role that allows it (`super_admin`, `admin`, `viewer`). Viewers get no capital, position sizes or amounts, including inside signal reason texts and backtests. The kill switch records who used it, switching it off still needs the admin token (a wrong one now answers 403), open live streams end when the session does, and `/docs` and `/openapi.json` are not served in production (AITP-103).
+- User management API for the super admin (`/users`): list, create, change role, enable or disable, and reset a password. Temporary passwords are returned once; changes sign the user out; you cannot change your own account there, and the last active super admin cannot be removed (AITP-104).
+- Web sign-in: `/login`, forced and voluntary password change, sign out, and an HttpOnly `SameSite=Lax` session cookie (Secure over HTTPS). Signed-out visitors are sent to sign in and return only to a page of this site; every page checks access with the API. The dev server no longer logs server action arguments, which would have printed passwords (AITP-105).
+- The web app shows each role only what it may use: navigation, a `/users` page for the super admin, signals and backtests without amounts for viewers, and `GET /risk/kill-switch` so viewers still see the kill switch warning (AITP-106).
+- Sign-in documentation (`docs/AUTH.md`, ADR 0005); the tunnel warning and other notes no longer say there is no login (AITP-107).
+- Fixes from the pre-release review: viewers now get only listed-safe backtest fields (the first version leaked money amounts and the run's capital); a crafted `next` link can no longer redirect to another site after sign-in; password changes, resets, disables and sign-ins lock the account so they cannot undo each other; one address can no longer use up a username's attempt limit; a failed sign-in records a name only if the account exists; and the tunnel's web server listens on this computer only (AITP-107).
+- Fixes from the second review: viewers no longer get a backtest's configuration hash (the capital could be guessed back from it) and get percentages with two decimals; nothing typed at sign-in can block somebody's password change (AITP-107).
+
 ## [0.2.0] - 2026-11-30
 
 Market data, signals with a risk engine, research tools and paper trading. No real orders and no broker

@@ -4,9 +4,12 @@
 
 ## Current phase
 
-**None.** Phases 1 to 12b are merged and closed; the last was Phase 12b (PR #26). Every phase in the
-current feature order is done. Pass rules for paper trading: `docs/PAPER_TRADING.md`.
-No paper test has been started.
+**Phase 14 — News feed** on `phase-14-news-feed` (AITP-108 … 113), approved 2026-11-30: article text kept
+180 days (dates, source, ratings and assets stay), AI summaries made in advance, keyword search, no
+search by meaning. Phase 13 (sign-in, `docs/AUTH.md`, ADR 0005) was merged on 2026-11-30 (PR #32) and
+is not released yet. Phases 1 to 12b are released as v0.2.0. No paper test has been started.
+The owner's Docker stack at localhost:8080 runs the Phase 13 code and holds the copy of the backtest
+runs and locks; run new research there only.
 
 Results to remember: `rules-v2` has shown **no edge**. Locked test (2026-11-30, `docs/PAPER_TRADING.md`):
 1h failed on all three markets, 1d had too few trades; the `rules-v2` locks are now **used**. Phase 9b
@@ -67,7 +70,13 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-Nothing.
+AITP-101 … 107 done. Two review rounds found real defects, all fixed with tests: viewers could get
+money amounts and the run's capital from backtests (also through its configuration hash), a crafted
+link could redirect to another site after sign-in, password changes could race a reset, and the
+sign-in throttle could be used to lock people out. Checked in headless Chrome against a scratch
+database. The owner's local database is at migration `0016` with a first super admin whose
+temporary password must be changed at the first sign-in. Not verified live: the production
+Compose stack and the ngrok tunnel with sign-in.
 
 **v0.2.0 released** on 2026-11-30: `main` and the `v0.2.0` tag are at `a69d567` (release PRs #28 and #30; #28
 was merged before the version bump #29, so #30 brought the bump across). CI passed on that commit, and the
@@ -87,7 +96,8 @@ the default is to leave news unevaluated. Related: locks are per strategy name a
 
 ## Next up
 
-No new phase is planned or approved. The next ticket would be AITP-101.
+First: finish Phase 14 and open its PR. No phase after it is approved (a strategy research phase was
+recommended).
 
 1. Owner, when ready: start the paper test (steps in `docs/PAPER_TRADING.md`; the worker, scheduler and
    price stream must be running and the computer awake). Optional first: set up Telegram (`docs/ALERTS.md`)
@@ -97,8 +107,8 @@ No new phase is planned or approved. The next ticket would be AITP-101.
    `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
 4. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
 5. Next release: check that every PR meant for it is merged into `develop` before merging the release PR.
-6. Owner decision: how to protect the web app when it is shared or hosted. It has no login, so `/paper`
-   and `/signals` can show money amounts; add a login before putting it on a public server.
+6. Before putting the app on a public server: HTTPS with a domain name (plain HTTP sends passwords
+   unencrypted), and consider two-factor sign-in and an outside security review (`docs/AUTH.md`).
 
 Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backtest → 9b scalping research → 10 ML → 11 news/AI → 12 paper trading.
 
@@ -157,4 +167,6 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
 | 2026-11-30 | laptop | AITP-95 … 97: paper account; review fixes; PR #25 merged |
 | 2026-11-30 | laptop | Phase 12b (AITP-98 … 100): paper results, web page, Telegram alerts; PR #26 merged; worker and scheduler restarted |
 | 2026-11-30 | laptop | Released v0.2.0 (PRs #28, #29, #30); tagged `a69d567`; Notion release tags set |
+| 2026-11-30 | laptop | Phase 13 (AITP-101 … 107): sign-in, roles, user management; two review rounds and fixes; PR opened |
+| 2026-11-30 | laptop | Deployed the Docker stack and copied backtest runs and locks into it; PR #32 merged; Phase 14 started |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |
