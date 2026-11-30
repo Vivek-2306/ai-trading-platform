@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.data.models import Candle, Instrument
 from app.data.universe import InstrumentSpec
+from tests.auth_helpers import signed_in
 
 pytestmark = pytest.mark.integration
 
@@ -317,7 +318,7 @@ def test_quality_endpoint_reports_per_instrument(postgres_url: str, redis_url: s
         _env_file=None, app_env="test", database_url=postgres_url, redis_url=redis_url
     )
 
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         response = client.get("/data/quality")
 
     body = response.json()
@@ -363,7 +364,7 @@ def test_instruments_and_candles_endpoints(postgres_url: str, redis_url: str) ->
     settings = Settings(
         _env_file=None, app_env="test", database_url=postgres_url, redis_url=redis_url
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         listing = client.get("/data/instruments").json()
         page1 = client.get(
             "/data/candles", params={"instrument_id": instrument_id, "timeframe": "1h", "limit": 4}
@@ -692,7 +693,7 @@ def test_five_minute_candles_come_from_the_aggregate(postgres_url: str, redis_ur
     settings = Settings(
         _env_file=None, app_env="test", database_url=postgres_url, redis_url=redis_url
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         body = client.get(
             "/data/candles", params={"instrument_id": instrument_id, "timeframe": "5m"}
         ).json()
@@ -733,7 +734,7 @@ def test_sse_stream_relays_published_candles_and_cleans_up(
     settings = Settings(
         _env_file=None, app_env="test", database_url=postgres_url, redis_url=redis_url
     )
-    app = create_app(settings)
+    app = signed_in(create_app(settings))
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -1118,7 +1119,7 @@ def test_signals_endpoints_filter_page_and_show_latest(postgres_url: str, redis_
     settings = Settings(
         _env_file=None, app_env="test", database_url=postgres_url, redis_url=redis_url
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         mine = client.get("/signals", params={"instrument_id": a, "timeframe": "1h"}).json()
         page1 = client.get(
             "/signals", params={"instrument_id": a, "timeframe": "1h", "limit": 3}
@@ -1319,19 +1320,19 @@ def test_kill_switch_api_on_is_open_off_needs_the_token(
 
     monkeypatch.delenv("RISK_ADMIN_TOKEN", raising=False)
     get_risk_limits.cache_clear()
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         assert post(client, True) == 200  # switching ON needs nothing
         assert client.get("/risk/status").json()["kill_switch"]["active"] is True
         # No token configured: OFF only from the command line. Same answer as a wrong token.
-        assert post(client, False) == 401
-        assert post(client, False, "guess") == 401
+        assert post(client, False) == 403
+        assert post(client, False, "guess") == 403
 
     monkeypatch.setenv("RISK_ADMIN_TOKEN", "open-sesame-0123456789")
     get_risk_limits.cache_clear()
     try:
-        with TestClient(create_app(settings)) as client:
-            assert post(client, False) == 401  # token configured, none sent
-            assert post(client, False, "wrong") == 401
+        with TestClient(signed_in(create_app(settings))) as client:
+            assert post(client, False) == 403  # token configured, none sent
+            assert post(client, False, "wrong") == 403
             assert client.get("/risk/status").json()["kill_switch"]["active"] is True
             assert post(client, False, "open-sesame-0123456789") == 200
             status = client.get("/risk/status").json()
@@ -1525,7 +1526,7 @@ def test_signals_api_reads_the_kill_switch_live_and_a_legacy_buy_does_not_block_
         rows = client.get("/signals", params={"instrument_id": iid}).json()["signals"]
         return rows[0]  # type: ignore[no-any-return]
 
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         before = fetch(client)
 
         async def turn_on(session: AsyncSession) -> None:
@@ -1824,7 +1825,7 @@ def test_backtest_endpoints_list_filter_and_show_a_run(postgres_url: str, redis_
     settings = Settings(
         _env_file=None, app_env="test", database_url=postgres_url, redis_url=redis_url
     )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(signed_in(create_app(settings))) as client:
         listing = client.get("/backtests", params={"symbol": "APITEST/USDT"}).json()
         tuning_only = client.get(
             "/backtests", params={"symbol": "APITEST/USDT", "segment": "tuning"}

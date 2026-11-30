@@ -1,9 +1,9 @@
 """Risk status and the kill switch.
 
-Switching the kill switch ON is always allowed (it only makes the system safer). Switching it
-OFF through the API needs the admin token (RISK_ADMIN_TOKEN) in the X-Admin-Token header; with
-no token configured it can only be done from the command line. The web app does not forward
-these endpoints to the browser: only the server side reads them.
+Both need a signed-in user whose role allows it. Switching the kill switch OFF through the API
+needs the admin token (RISK_ADMIN_TOKEN) in the X-Admin-Token header as well; with no token
+configured it can only be done from the command line. The web app does not forward these
+endpoints to the browser: only the server side reads them.
 """
 
 import hmac
@@ -11,9 +11,11 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.security import Principal, require
+from app.auth.permissions import Permission
 from app.core.database import SessionDep
 from app.execution.account import active_test
 from app.risk.killswitch import kill_switch_state, recent_events, set_kill_switch
@@ -63,7 +65,11 @@ class KillSwitchRequest(BaseModel):
     reason: Annotated[str, Field(min_length=3, max_length=200)]
 
 
-@router.get("/status", summary="Risk limits and kill switch state")
+@router.get(
+    "/status",
+    summary="Risk limits and kill switch state",
+    dependencies=[Depends(require(Permission.PORTFOLIO_READ))],
+)
 async def status(session: SessionDep) -> RiskStatus:
     """The kill switch state with its recent changes, and the active risk limits."""
     state = await kill_switch_state(session)
@@ -88,15 +94,17 @@ async def status(session: SessionDep) -> RiskStatus:
     "/kill-switch",
     summary="Switch the kill switch on or off",
     responses={
-        401: {"description": "Switching off needs the admin token (or use the command line)"},
+        401: {"description": "Not signed in"},
+        403: {"description": "Role not allowed, or switching off without the admin token"},
     },
 )
 async def change_kill_switch(
     body: KillSwitchRequest,
     session: SessionDep,
+    principal: Annotated[Principal, Depends(require(Permission.RISK_OPERATE))],
     x_admin_token: Annotated[str | None, Header()] = None,
 ) -> KillSwitchOut:
-    """ON needs nothing. OFF needs the admin token."""
+    """ON needs a role that may operate it. OFF needs the admin token as well."""
     if not body.active:
         token = get_risk_limits().admin_token
         supplied = (x_admin_token or "").encode()
@@ -104,8 +112,10 @@ async def change_kill_switch(
         # learns nothing about the setup. Without a token, use the command line.
         expected = token.get_secret_value().encode() if token else b""
         if token is None or not hmac.compare_digest(supplied, expected):
-            raise HTTPException(status_code=401, detail="Not allowed. Use the command line.")
-    state, _ = await set_kill_switch(session, active=body.active, actor="api", reason=body.reason)
+            raise HTTPException(status_code=403, detail="Not allowed. Use the command line.")
+    state, _ = await set_kill_switch(
+        session, active=body.active, actor=f"api:{principal.username}", reason=body.reason
+    )
     return KillSwitchOut(
         active=state.active, since=state.since, actor=state.actor, reason=state.reason
     )

@@ -8,12 +8,36 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import load_only
 
+from app.api.security import SignedIn
+from app.auth.permissions import Permission
 from app.core.database import SessionDep
 from app.data.models import BacktestRun, Instrument, Timeframe
 
 router = APIRouter(prefix="/backtests", tags=["backtests"])
 
 MAX_TRADES = 200
+# Amounts in money or units. A role without the portfolio permission gets percentages,
+# ratios and prices only (the capital of a run is chosen on the command line and may be real).
+_MONEY_METRICS = frozenset(
+    {"fees_paid", "gross_pnl", "net_pnl", "initial_equity", "final_equity", "expectancy"}
+)
+_MONEY_CONFIG = frozenset({"capital"})
+_MONEY_TRADE = frozenset({"quantity", "pnl", "fees"})
+
+
+def _drop(values: dict[str, Any], hidden: frozenset[str]) -> dict[str, Any]:
+    return {key: value for key, value in values.items() if key not in hidden}
+
+
+def _indexed(equity: dict[str, Any]) -> dict[str, Any]:
+    """Equity curves rescaled to start at 100."""
+    result = dict(equity)
+    for name in ("strategy", "benchmark"):
+        curve = equity.get(name)
+        if curve:
+            first = curve[0]
+            result[name] = [round(value / first * 100, 2) for value in curve] if first else []
+    return result
 
 
 class BacktestSummary(BaseModel):
@@ -44,7 +68,7 @@ class BacktestDetail(BacktestSummary):
     details: dict[str, Any]
 
 
-def _summary_fields(run: BacktestRun, symbol: str) -> dict[str, Any]:
+def _summary_fields(run: BacktestRun, symbol: str, amounts: bool) -> dict[str, Any]:
     return {
         "id": run.id,
         "created_at": run.created_at,
@@ -57,7 +81,7 @@ def _summary_fields(run: BacktestRun, symbol: str) -> dict[str, Any]:
         "range_end": run.range_end,
         "candle_count": run.candle_count,
         "code_version": run.code_version,
-        "metrics": run.metrics,
+        "metrics": run.metrics if amounts else _drop(run.metrics, _MONEY_METRICS),
         "benchmark": run.benchmark,
     }
 
@@ -65,6 +89,7 @@ def _summary_fields(run: BacktestRun, symbol: str) -> dict[str, Any]:
 @router.get("", summary="List backtest runs")
 async def list_backtests(
     session: SessionDep,
+    principal: SignedIn,
     symbol: str | None = None,
     timeframe: Timeframe | None = None,
     segment: Annotated[str | None, Query(pattern="^(tuning|walk_forward|oos)$")] = None,
@@ -103,7 +128,8 @@ async def list_backtests(
     if segment:
         statement = statement.where(BacktestRun.segment == segment)
     rows = (await session.execute(statement)).all()
-    return [BacktestSummary(**_summary_fields(run, sym)) for run, sym in rows]
+    amounts = principal.can(Permission.PORTFOLIO_READ)
+    return [BacktestSummary(**_summary_fields(run, sym, amounts)) for run, sym in rows]
 
 
 @router.get(
@@ -112,7 +138,9 @@ async def list_backtests(
     responses={404: {"description": "Unknown run"}},
 )
 async def get_backtest(
-    session: SessionDep, run_id: Annotated[int, Path(ge=1, le=2**63 - 1)]
+    session: SessionDep,
+    principal: SignedIn,
+    run_id: Annotated[int, Path(ge=1, le=2**63 - 1)],
 ) -> BacktestDetail:
     row = (
         await session.execute(
@@ -124,12 +152,14 @@ async def get_backtest(
     if row is None:
         raise HTTPException(status_code=404, detail="Backtest run not found")
     run, symbol = row
+    amounts = principal.can(Permission.PORTFOLIO_READ)
+    trades = run.trades[-MAX_TRADES:]
     return BacktestDetail(
-        **_summary_fields(run, symbol),
-        config=run.config,
+        **_summary_fields(run, symbol, amounts),
+        config=run.config if amounts else _drop(run.config, _MONEY_CONFIG),
         data_fingerprint=run.data_fingerprint,
-        trades=run.trades[-MAX_TRADES:],
+        trades=trades if amounts else [_drop(trade, _MONEY_TRADE) for trade in trades],
         trade_count=len(run.trades),
-        equity=run.equity,
+        equity=run.equity if amounts else _indexed(run.equity),
         details=run.details,
     )

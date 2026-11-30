@@ -9,6 +9,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Accounts: users with Argon2id password hashes, revocable server-side sessions (only token hashes stored), an append-only sign-in audit log (migration `0016`) and `python -m app.auth` commands. `pnpm db:migrate` creates the first super admin with a random one-time password if none exists (AITP-101).
+- Sign-in API (`POST /auth/login`, `/auth/logout`, `/auth/change-password`, `GET /auth/me`): bearer session tokens, the same answer for every kind of failed sign-in, attempts throttled in Redis (refused if Redis is down), and a temporary password must be changed before anything else works (AITP-102).
+- **Breaking:** every API route except health, version and sign-in now needs a session and a role that allows it (`super_admin`, `admin`, `viewer`). Viewers get no capital, position sizes or amounts, including inside signal reason texts and backtests. The kill switch records who used it, switching it off still needs the admin token (a wrong one now answers 403), open live streams end when the session does, and `/docs` and `/openapi.json` are not served in production (AITP-103).
 
 ## [0.2.0] - 2026-11-30
 
