@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-11-28 (laptop)
+**Last updated:** 2026-11-30 (laptop)
 
 ## Current phase
 
@@ -68,6 +68,8 @@ Results to remember: `rules-v2` does not beat buy-and-hold (Phase 9). Phase 9b s
 
 Phase 11: AITP-87 done (news ingestion; the three default RSS feeds verified live, Finnhub not yet called live). AITP-88 done (spend cap, `docs/AI_LAYER.md`; never called live). AITP-89 done (Haiku scoring; never called live). AITP-90 done (embeddings; Voyage never called live). AITP-91 done (Opus explanations; never called live). AITP-92 done: **inconclusive** (`docs/NEWS_RESEARCH.md`). All six tickets done; self-review findings fixed; PR open for review.
 Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
+AITP-93 (bug, found after review) done: production Compose ignored every `RISK_*` setting since Phase 8b; fixed,
+with a test that covers all settings, and checked in a container built from the production file.
 
 **Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
 tuning region under the current lock rules (the approved plan missed this). Options are in `docs/NEWS_RESEARCH.md`;
@@ -132,4 +134,5 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
 | 2026-11-23 | laptop | Setup answers, prerequisites, plan doc, project memory files, Docker Compose decision |
 | 2026-11-23 | laptop | GitHub repo created; Notion phases/tickets DBs + 35 tickets; PLAN.md; working mode → Claude implements, owner reviews PRs |
 | 2026-11-28 | laptop | Phase 11 (AITP-87 … 92): news, spend-capped AI, explanations, news evaluation (inconclusive); review fixes |
+| 2026-11-30 | laptop | AITP-93: production Compose passes the risk settings |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |
