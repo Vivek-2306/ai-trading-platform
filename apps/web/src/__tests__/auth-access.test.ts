@@ -11,6 +11,12 @@ describe("safeNext", () => {
   it.each([
     "https://evil.example",
     "//evil.example",
+    // Local as written, another site once the dots are resolved.
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e//evil.example",
+    "/%2E%2E//evil.example",
+    "/././/evil.example/phish?x=1",
     "/\\evil.example",
     "\\\\evil.example",
     "javascript:alert(1)",
@@ -26,6 +32,12 @@ describe("safeNext", () => {
     undefined,
     ["/signals"],
   ])("replaces %j with the home page", (value) => expect(safeNext(value)).toBe("/"));
+});
+
+describe("safeNext normalises", () => {
+  it("returns the path with its dots resolved", () => {
+    expect(safeNext("/a/../signals?x=1#top")).toBe("/signals?x=1#top");
+  });
 });
 
 describe("usableToken", () => {

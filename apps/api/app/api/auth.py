@@ -115,10 +115,13 @@ async def login(
     if user is None:
         await service.record_failed_login(session, username)
         raise HTTPException(status_code=401, detail=WRONG)
+    try:
+        token, expires_at = await service.start_session(
+            session, user, body.password, lifetime=timedelta(hours=settings.auth_session_hours)
+        )
+    except service.AccountChangedError:  # reset or disabled while we were checking
+        raise HTTPException(status_code=401, detail=WRONG) from None
     await _forgive(redis, username, address)
-    token, expires_at = await service.start_session(
-        session, user, body.password, lifetime=timedelta(hours=settings.auth_session_hours)
-    )
     response.headers["Cache-Control"] = "no-store"
     return LoginOut(
         token=token,
@@ -165,7 +168,7 @@ async def change_password(
 ) -> None:
     """Your other sessions are signed out; this one stays."""
     # A stolen session must not allow unlimited guessing of the current password.
-    key = f"change:{principal.username}"
+    key = throttle.change_key(principal.username)
     address = _client_address(request, x_client_ip)
     await _throttle(redis, key, address)
     user = await service.get_user(session, principal.username)
@@ -179,6 +182,8 @@ async def change_password(
             new=body.new_password,
             keep_token=principal.token,
         )
+    except service.AccountChangedError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from None
     except service.AccountError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
     await _forgive(redis, key, address)

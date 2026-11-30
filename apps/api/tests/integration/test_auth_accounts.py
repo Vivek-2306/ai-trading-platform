@@ -169,6 +169,113 @@ def test_a_disabled_user_has_no_session_and_cannot_sign_in(postgres_url: str) ->
     _run(postgres_url, scenario)
 
 
+def _racing(url: str, scenario: Callable[..., Awaitable[None]]) -> None:
+    """Two database sessions, so one can act on what it read before the other changed it."""
+
+    async def with_second(first: AsyncSession) -> None:
+        engine = create_async_engine(url)
+        try:
+            async with async_sessionmaker(engine, expire_on_commit=False)() as second:
+                await scenario(first, second)
+        finally:
+            await engine.dispose()
+
+    _run(url, with_second)
+
+
+async def _account(session: AsyncSession, name: str) -> User:
+    user = await service.get_user(session, name)
+    assert user is not None
+    return user
+
+
+async def _sessions_of(session: AsyncSession, user_id: int) -> int:
+    rows = await session.execute(select(AuthSession).where(AuthSession.user_id == user_id))
+    return len(rows.scalars().all())
+
+
+def test_a_sign_in_in_flight_does_not_survive_a_reset_or_disable(postgres_url: str) -> None:
+    async def scenario(login: AsyncSession, admin: AsyncSession) -> None:
+        for name, change in (("fay", "reset"), ("gus", "disable")):
+            _, password = await service.create_user(
+                admin, username=name, role=Role.VIEWER, actor="t"
+            )
+            checked = await service.authenticate(login, name, password)
+            assert checked is not None
+            user_id = checked.id
+            if change == "reset":
+                await service.reset_password(admin, await _account(admin, name), actor="t")
+            else:
+                await service.update_user(admin, name, actor="t", is_active=False)
+
+            with pytest.raises(service.AccountChangedError):
+                await service.start_session(login, checked, password, lifetime=LIFETIME)
+
+            assert await _sessions_of(admin, user_id) == 0
+
+    _racing(postgres_url, scenario)
+
+
+def test_a_password_change_in_flight_cannot_undo_a_reset(postgres_url: str) -> None:
+    async def scenario(owner: AsyncSession, admin: AsyncSession) -> None:
+        user, password = await service.create_user(
+            admin, username="hal", role=Role.ADMIN, actor="t"
+        )
+        token, _ = await service.start_session(admin, user, password, lifetime=LIFETIME)
+        before_reset = await _account(owner, "hal")  # read before the reset
+        temporary = await service.reset_password(admin, await _account(admin, "hal"), actor="t")
+
+        with pytest.raises(service.AccountChangedError):
+            await service.change_password(
+                owner, before_reset, current=password, new=GOOD, keep_token=token
+            )
+
+        assert await service.authenticate(admin, "hal", GOOD) is None
+        after = await service.authenticate(admin, "hal", temporary)
+        assert after is not None
+        await admin.refresh(after)
+        assert after.must_change_password
+
+    _racing(postgres_url, scenario)
+
+
+def test_a_password_change_needs_the_session_to_still_exist(postgres_url: str) -> None:
+    async def scenario(owner: AsyncSession, other: AsyncSession) -> None:
+        user, password = await service.create_user(
+            other, username="ivy", role=Role.VIEWER, actor="t"
+        )
+        token, _ = await service.start_session(other, user, password, lifetime=LIFETIME)
+        loaded = await _account(owner, "ivy")
+        await service.end_session(other, token, "ivy")
+
+        with pytest.raises(service.AccountChangedError):
+            await service.change_password(
+                owner, loaded, current=password, new=GOOD, keep_token=token
+            )
+
+        assert await service.authenticate(other, "ivy", password) is not None
+
+    _racing(postgres_url, scenario)
+
+
+def test_using_a_session_that_was_just_removed_is_not_an_error(postgres_url: str) -> None:
+    async def scenario(request: AsyncSession, other: AsyncSession) -> None:
+        user, password = await service.create_user(
+            other, username="jan", role=Role.VIEWER, actor="t"
+        )
+        start = datetime(2027, 1, 1, tzinfo=UTC)
+        token, _ = await service.start_session(other, user, password, lifetime=LIFETIME, now=start)
+        assert await service.resolve_session(request, token, idle=IDLE, now=start) is not None
+        await request.execute(select(AuthSession))  # the row is in this session's memory
+        await service.end_session(other, token, "jan")
+        await request.rollback()
+
+        later = start + timedelta(minutes=5)
+        assert await service.resolve_session(request, token, idle=IDLE, now=later) is None
+
+    _racing(postgres_url, scenario)
+
+
 def test_usernames_are_checked_and_unique(postgres_url: str) -> None:
     async def scenario(session: AsyncSession) -> None:
         await service.create_user(session, username="dave", role=Role.VIEWER, actor="t")
@@ -188,13 +295,14 @@ def test_the_audit_log_is_append_only_and_holds_no_secrets(postgres_url: str) ->
         # A password pasted into the username box is not written down.
         await service.record_failed_login(session, "My Secret Passw0rd!")
 
-        rows = (
-            (await session.execute(select(AuthEvent).order_by(AuthEvent.id.desc()).limit(3)))
-            .scalars()
-            .all()
-        )
-        assert [r.event for r in rows] == ["login_failed", "login", "user_created"]
-        assert rows[0].username == "?"
+        # Nor is one that happens to look like a username.
+        await service.record_failed_login(session, "tr0ub4dor.and.three")
+        await service.record_failed_login(session, "ERIN")
+
+        newest = select(AuthEvent).order_by(AuthEvent.id.desc()).limit(5)
+        rows = (await session.execute(newest)).scalars().all()
+        assert [r.event for r in rows] == ["login_failed"] * 3 + ["login", "user_created"]
+        assert [r.username for r in rows[:3]] == ["erin", "?", "?"]
         dumped = " ".join(f"{r.event} {r.username} {r.actor}" for r in rows)
         assert password not in dumped and token not in dumped
 

@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.backtests import _drop, _indexed
 from app.api.security import current_principal
 from app.api.signals import HIDDEN_REASON, _out, _visible_to
 from app.api.stream import until_signed_out
@@ -240,20 +239,6 @@ def test_a_viewer_still_sees_that_the_kill_switch_is_on() -> None:
 
     assert seen.risk.kill_switch
     assert [v.code for v in seen.risk.vetoes] == ["kill_switch"]
-
-
-def test_backtest_amounts_are_removed_and_curves_rescaled() -> None:
-    assert _drop({"capital": "5000", "fee_pct": "0.1"}, frozenset({"capital"})) == {
-        "fee_pct": "0.1"
-    }
-    equity = {"times": ["a", "b"], "strategy": [5000.0, 5500.0], "benchmark": [5000.0, 4000.0]}
-
-    assert _indexed(equity) == {
-        "times": ["a", "b"],
-        "strategy": [100.0, 110.0],
-        "benchmark": [100.0, 80.0],
-    }
-    assert _indexed({}) == {}
 
 
 async def test_an_open_stream_ends_when_its_session_does() -> None:

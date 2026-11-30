@@ -136,6 +136,14 @@ describe("logout", () => {
     expect(jar.delete).toHaveBeenCalledWith("aitp_session");
   });
 
+  it.each([500, 503])("notes that the server may still hold the session after %i", async (code) => {
+    const warn = vi.spyOn(logger, "warn");
+    api(code, {});
+    await expect(logout()).rejects.toThrow("redirect:/login");
+    expect(warn).toHaveBeenCalledWith({ status: code }, "logout_not_confirmed");
+    expect(jar.delete).toHaveBeenCalledWith("aitp_session");
+  });
+
   it("forgets the cookie even when the API is down", async () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("fetch failed");

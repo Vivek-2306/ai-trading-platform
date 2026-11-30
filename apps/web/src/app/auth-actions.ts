@@ -71,11 +71,15 @@ export async function login(_previous: FormState, form: FormData): Promise<FormS
 
 export async function logout(): Promise<void> {
   try {
-    await api().POST("/auth/logout", {
+    const { response } = await api().POST("/auth/logout", {
       headers: await apiHeaders(),
       cache: "no-store",
       signal: AbortSignal.timeout(6000),
     });
+    // 401: the session had already ended. Anything else means the server may still hold it.
+    if (!response.ok && response.status !== 401) {
+      logger.warn({ status: response.status }, "logout_not_confirmed");
+    }
   } catch (error) {
     // The browser forgets the session either way; the server drops it when it expires.
     logger.warn({ err: String(error) }, "logout_not_confirmed");

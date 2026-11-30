@@ -16,26 +16,67 @@ from app.data.models import BacktestRun, Instrument, Timeframe
 router = APIRouter(prefix="/backtests", tags=["backtests"])
 
 MAX_TRADES = 200
-# Amounts in money or units. A role without the portfolio permission gets percentages,
-# ratios and prices only (the capital of a run is chosen on the command line and may be real).
-_MONEY_METRICS = frozenset(
-    {"fees_paid", "gross_pnl", "net_pnl", "initial_equity", "final_equity", "expectancy"}
+# What a role without the portfolio permission may see of a stored run: percentages, ratios,
+# counts, prices and times. These are lists of what is SAFE, so a field added later stays
+# hidden until someone lists it. Money and sizes must never be listed: the capital of a run is
+# chosen on the command line and may be the owner's real one.
+_METRICS = frozenset(
+    {
+        "trades", "wins", "losses", "breakeven", "win_rate_pct", "profit_factor",
+        "expectancy_r", "payoff_ratio", "total_return_pct", "max_drawdown_pct", "sharpe",
+        "exposure_pct", "longest_losing_streak", "avg_bars_held", "warnings",
+        # walk-forward summary
+        "windows", "profitable_windows", "mean_window_return_pct", "best_window_return_pct",
+        "worst_window_return_pct", "total_trades",
+    }
+)  # fmt: skip
+_BENCHMARK = frozenset(
+    {
+        "strategy_return_pct", "benchmark_return_pct", "excess_return_pct",
+        "strategy_max_drawdown_pct", "benchmark_max_drawdown_pct", "strategy_sharpe",
+        "benchmark_sharpe", "beat_on_return", "beat_on_drawdown", "beat_on_sharpe", "verdict",
+    }
+)  # fmt: skip
+_CONFIG = frozenset(
+    {
+        "symbol", "timeframe", "strategy", "fee_pct", "maker_fee_pct", "slippage_bps",
+        "latency_candles", "risk_per_trade_pct", "max_capital_share_pct", "max_daily_loss_pct",
+        "min_risk_reward", "stop_atr_multiple", "target_atr_multiple", "max_stop_distance_pct",
+        "max_trades_per_day", "cooldown_after_losses", "cooldown_minutes",
+    }
+)  # fmt: skip
+_TRADE = frozenset(
+    {"entry_ts", "exit_ts", "entry_price", "exit_price", "r_multiple", "exit_reason", "bars_held"}
 )
-_MONEY_CONFIG = frozenset({"capital"})
-_MONEY_TRADE = frozenset({"quantity", "pnl", "fees"})
+_DETAILS = frozenset({"oos_start", "note", "train_size", "test_size", "stats"})
+_WINDOW = frozenset({"start", "end", "trades", "return_pct", "max_drawdown_pct"})
 
 
-def _drop(values: dict[str, Any], hidden: frozenset[str]) -> dict[str, Any]:
-    return {key: value for key, value in values.items() if key not in hidden}
+def _only(values: dict[str, Any], safe: frozenset[str]) -> dict[str, Any]:
+    return {key: value for key, value in values.items() if key in safe}
+
+
+def _safe_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
+    result = _only(benchmark, _BENCHMARK)
+    if "benchmark" in benchmark:  # buy-and-hold's own full metrics
+        result["benchmark"] = _only(benchmark["benchmark"], _METRICS)
+    return result
+
+
+def _safe_details(details: dict[str, Any]) -> dict[str, Any]:
+    result = _only(details, _DETAILS)
+    if "windows" in details:
+        result["windows"] = [_only(window, _WINDOW) for window in details["windows"]]
+    return result
 
 
 def _indexed(equity: dict[str, Any]) -> dict[str, Any]:
     """Equity curves rescaled to start at 100."""
-    result = dict(equity)
+    result = _only(equity, frozenset({"times"}))
     for name in ("strategy", "benchmark"):
-        curve = equity.get(name)
-        if curve:
-            first = curve[0]
+        if name in equity:
+            curve = equity[name]
+            first = curve[0] if curve else 0
             result[name] = [round(value / first * 100, 2) for value in curve] if first else []
     return result
 
@@ -81,8 +122,8 @@ def _summary_fields(run: BacktestRun, symbol: str, amounts: bool) -> dict[str, A
         "range_end": run.range_end,
         "candle_count": run.candle_count,
         "code_version": run.code_version,
-        "metrics": run.metrics if amounts else _drop(run.metrics, _MONEY_METRICS),
-        "benchmark": run.benchmark,
+        "metrics": run.metrics if amounts else _only(run.metrics, _METRICS),
+        "benchmark": run.benchmark if amounts else _safe_benchmark(run.benchmark),
     }
 
 
@@ -152,14 +193,17 @@ async def get_backtest(
     if row is None:
         raise HTTPException(status_code=404, detail="Backtest run not found")
     run, symbol = row
-    amounts = principal.can(Permission.PORTFOLIO_READ)
+    return _detail(run, symbol, principal.can(Permission.PORTFOLIO_READ))
+
+
+def _detail(run: BacktestRun, symbol: str, amounts: bool) -> BacktestDetail:
     trades = run.trades[-MAX_TRADES:]
     return BacktestDetail(
         **_summary_fields(run, symbol, amounts),
-        config=run.config if amounts else _drop(run.config, _MONEY_CONFIG),
+        config=run.config if amounts else _only(run.config, _CONFIG),
         data_fingerprint=run.data_fingerprint,
-        trades=trades if amounts else [_drop(trade, _MONEY_TRADE) for trade in trades],
+        trades=trades if amounts else [_only(trade, _TRADE) for trade in trades],
         trade_count=len(run.trades),
         equity=run.equity if amounts else _indexed(run.equity),
-        details=run.details,
+        details=run.details if amounts else _safe_details(run.details),
     )

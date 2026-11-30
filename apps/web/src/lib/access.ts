@@ -35,8 +35,11 @@ export function safeNext(value: unknown): string {
   if ([...value].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) return "/";
   const url = new URL(value, "http://site.invalid");
   if (url.origin !== "http://site.invalid") return "/";
+  // "/.//other.site" is local as written but becomes "//other.site" once the dots are
+  // resolved, and the browser reads that as another site. So check, and return, the result.
+  if (url.pathname.startsWith("//")) return "/";
   if (url.pathname === "/login" || url.pathname.startsWith("/api/")) return "/";
-  return value;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** Whether the visitor reached the site over HTTPS (as reported by the server in front). */

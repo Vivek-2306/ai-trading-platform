@@ -13,8 +13,9 @@ super admin creates accounts.
 | Manage users | Yes | No | No |
 
 For a viewer the API itself removes position sizes and amounts from signals, **including the
-text reasons and veto messages** (every risk text is replaced), and from backtests (money
-fields and sizes are dropped and equity curves start at 100). Prices, percentages and ratios stay.
+text reasons and veto messages** (every risk text is replaced). For backtests it sends only
+fields listed as safe (prices, percentages, ratios, counts and times; equity curves start at 100),
+so a new field stays hidden until someone lists it.
 The table lives in `app/auth/permissions.py`.
 
 ## The first super admin
@@ -66,10 +67,15 @@ to the server and its database; that is the recovery path.
   `Authorization: Bearer` header, so another website cannot use your cookie against it. The web
   forms are Next.js server actions, which reject requests from another origin.
 - Guessing: per 15 minutes, 5 attempts for a username from one address, 20 for a username from
-  anywhere, and 30 from one address. If Redis cannot be reached, sign-in is refused. Somebody who
-  knows a username can keep it locked for a while by guessing; `unlock` clears it.
+  anywhere, and 30 from one address. Refused attempts are not counted, so one address cannot use
+  up a username's 20. Somebody guessing from **several** addresses (four or more) can still keep a
+  username locked for a while, and `superadmin` is a known name; `unlock` clears it. If Redis
+  cannot be reached, sign-in is refused. The address is only trustworthy behind the production
+  proxy or the tunnel: someone reaching the development web server directly (it listens on your
+  local network) can invent it, and then only the per-username limit holds them.
 - Audit: sign-ins, failures, sign-outs and account changes go to the append-only `auth_events`
-  table (who and when; never passwords or tokens). There is no page for it yet.
+  table (who and when; never passwords or tokens, and a failed sign-in names an account only if it
+  exists). There is no page for it yet.
 
 ## Using the API directly
 

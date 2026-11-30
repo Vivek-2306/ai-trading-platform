@@ -28,4 +28,5 @@ personal tool with few users, the repo is public, and costs must stay near zero.
 - We own the security of sign-in: no two-factor, no outside review. Revisit (identity provider
   or two-factor) before more people use it or before any real-money feature.
 - Any new endpoint must be given a permission, and money fields must be hidden from viewers.
-  The signal and backtest redaction is a list in the API code: new money fields must be added.
+  Backtests send viewers only listed-safe fields. Signals hide the size and every risk text: a
+  new money field on signals must be removed there too.

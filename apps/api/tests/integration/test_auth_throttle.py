@@ -45,8 +45,35 @@ def test_failures_are_limited_per_pair_username_and_address(redis_url: str) -> N
             await throttle.unlock(redis, "bob")
             assert await throttle.register_attempt(redis, "bob", "10.0.0.3") is None
             await throttle.clear_after_success(redis, "bob", "10.0.0.3")
-            assert await redis.get("auth:attempts:address:10.0.0.3") == "0"
-            assert await redis.get("auth:attempts:user:bob") is None
+            _, by_user, by_address = throttle.keys("bob", "10.0.0.3")
+            assert await redis.get(by_address) == "0"
+            assert await redis.get(by_user) is None
+
+            await redis.flushdb()
+            # One address hammering on is refused without using up the username's limit.
+            for _ in range(throttle.PER_USERNAME * 3):
+                await throttle.register_attempt(redis, "boss", "6.6.6.6")
+            assert await throttle.register_attempt(redis, "boss", "10.0.0.4") is None
+            assert await redis.get(throttle.keys("boss", "")[1]) == str(throttle.PER_PAIR + 1)
+            # The typed name is not readable in Redis.
+            assert not [key for key in await redis.keys("*") if "boss" in key]
+
+            # A counter that expired between the attempt and the success stays gone.
+            await redis.flushdb()
+            await throttle.clear_after_success(redis, "bob", "10.0.0.5")
+            assert await redis.keys("*") == []
+
+            # Every counter expires, and one left without an expiry gets one.
+            await redis.set(throttle.keys("eve", "10.0.0.6")[2], throttle.PER_ADDRESS)
+            wait = await throttle.register_attempt(redis, "eve", "10.0.0.6")
+            assert wait == throttle.WINDOW_SECONDS
+            assert await redis.ttl(throttle.keys("eve", "10.0.0.6")[2]) > 0
+
+            await redis.flushdb()
+            for _ in range(throttle.PER_PAIR + 1):
+                await throttle.register_attempt(redis, throttle.change_key("amy"), "10.0.0.7")
+            await throttle.unlock(redis, "amy")
+            assert await redis.keys("*") == []
         finally:
             await redis.aclose()
 

@@ -40,6 +40,10 @@ class AccountError(ValueError):
     """A change that is not allowed; the message is safe to show."""
 
 
+class AccountChangedError(AccountError):
+    """The account or session changed while the request was being handled: sign in again."""
+
+
 def normalize_username(username: str) -> str:
     return username.strip().lower()
 
@@ -56,6 +60,29 @@ def _record(session: AsyncSession, event: str, username: str, actor: str) -> Non
 
 async def _lock(session: AsyncSession) -> None:
     await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _LOCK_KEY})
+
+
+async def _lock_user(session: AsyncSession, user_id: int) -> User | None:
+    """The account as it is now, locked until the transaction ends. Everything that changes an
+    account or starts a session takes this lock and then looks at the fresh row. Hash
+    passwords BEFORE taking it: hashing is slow on purpose."""
+    found = await session.execute(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return found.scalar_one_or_none()
+
+
+async def _unchanged(session: AsyncSession, user_id: int, verified_hash: str) -> User:
+    """Lock the account and refuse if its password changed or it was disabled since the
+    caller checked it."""
+    user = await _lock_user(session, user_id)
+    if user is None or not user.is_active or user.password_hash != verified_hash:
+        await session.rollback()
+        raise AccountChangedError("Your account changed. Sign in again.")
+    return user
 
 
 async def get_user(session: AsyncSession, username: str) -> User | None:
@@ -128,9 +155,10 @@ async def authenticate(session: AsyncSession, username: str, password: str) -> U
 
 
 async def record_failed_login(session: AsyncSession, username: str) -> None:
-    name = normalize_username(username)
-    # Never store what was typed unless it is a possible username: people paste passwords there.
-    _record(session, "login_failed", name if USERNAME_PATTERN.fullmatch(name) else "?", "login")
+    # Only the name of an account that exists is written down. People paste passwords into the
+    # username box, and a password can look just like a username. This log cannot be erased.
+    user = await get_user(session, username)
+    _record(session, "login_failed", user.username if user else "?", "login")
     await session.commit()
 
 
@@ -142,7 +170,11 @@ async def start_session(
     lifetime: timedelta,
     now: datetime | None = None,
 ) -> tuple[str, datetime]:
-    """Sign the user in. Returns the token (given out once) and when it ends."""
+    """Sign the user in. Returns the token (given out once) and when it ends. `user` is the
+    account `password` was just checked against; if that changed since, nothing starts."""
+    verified = user.password_hash
+    rehashed = await hash_password(password) if needs_rehash(verified) else None
+    user = await _unchanged(session, user.id, verified)
     now = now or datetime.now(UTC)
     token = secrets.token_urlsafe(32)
     expires = now + lifetime
@@ -158,8 +190,8 @@ async def start_session(
             expires_at=expires,
         )
     )
-    if needs_rehash(user.password_hash):
-        user.password_hash = await hash_password(password)
+    if rehashed:
+        user.password_hash = rehashed
     user.last_login_at = now
     _record(session, "login", user.username, user.username)
     await session.commit()
@@ -182,6 +214,8 @@ async def resolve_session(
             select(AuthSession, User)
             .join(User, User.id == AuthSession.user_id)
             .where(AuthSession.token_hash == _token_hash(token))
+            # Always what the database says now, not what this database session saw before.
+            .execution_options(populate_existing=True)
         )
     ).one_or_none()
     if row is None:
@@ -190,7 +224,13 @@ async def resolve_session(
     if not user.is_active or now >= record.expires_at or now - record.last_seen_at >= idle:
         return None
     if touch and now - record.last_seen_at >= _TOUCH_EVERY:
-        record.last_seen_at = now
+        # A plain statement: if the session was just removed, this changes nothing.
+        await session.execute(
+            update(AuthSession)
+            .where(AuthSession.token_hash == record.token_hash)
+            .values(last_seen_at=now)
+            .execution_options(synchronize_session=False)
+        )
         await session.commit()
     return user
 
@@ -218,22 +258,22 @@ async def change_password(
     now: datetime | None = None,
 ) -> None:
     """The user's own password change. Every other session of theirs ends."""
-    if not await verify_password(user.password_hash, current):
+    verified = user.password_hash
+    if not await verify_password(verified, current):
         raise AccountError("The current password is wrong.")
     problem = password_problem(new, user.username)
     if problem is None and new == current:
         problem = "The new password must be different."
     if problem:
         raise AccountError(problem)
-    await session.execute(
-        update(User)
-        .where(User.id == user.id)
-        .values(
-            password_hash=await hash_password(new),
-            must_change_password=False,
-            password_changed_at=now or datetime.now(UTC),
-        )
-    )
+    new_hash = await hash_password(new)
+    user = await _unchanged(session, user.id, verified)
+    if await session.get(AuthSession, _token_hash(keep_token), populate_existing=True) is None:
+        await session.rollback()  # signed out meanwhile
+        raise AccountChangedError("Your session ended. Sign in again.")
+    user.password_hash = new_hash
+    user.must_change_password = False
+    user.password_changed_at = now or datetime.now(UTC)
     await _end_sessions(session, user.id, keep=keep_token)
     _record(session, "password_changed", user.username, user.username)
     await session.commit()
@@ -242,10 +282,15 @@ async def change_password(
 async def reset_password(session: AsyncSession, user: User, *, actor: str) -> str:
     """A new temporary password, set by someone else. All the user's sessions end."""
     password = generate_password()
-    user.password_hash = await hash_password(password)
-    user.must_change_password = True
-    await _end_sessions(session, user.id)
-    _record(session, "password_reset", user.username, actor)
+    new_hash = await hash_password(password)
+    locked = await _lock_user(session, user.id)
+    if locked is None:
+        await session.rollback()
+        raise AccountError("no such user")
+    locked.password_hash = new_hash
+    locked.must_change_password = True
+    await _end_sessions(session, locked.id)
+    _record(session, "password_reset", locked.username, actor)
     await session.commit()
     return password
 
@@ -260,7 +305,8 @@ async def update_user(
 ) -> User:
     """Change a role or enable and disable an account."""
     await _lock(session)
-    user = await get_user(session, username)
+    found = await get_user(session, username)
+    user = await _lock_user(session, found.id) if found else None
     if user is None:
         await session.rollback()
         raise LookupError("no such user")
