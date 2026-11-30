@@ -67,7 +67,7 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-AITP-98 done (results, verdict, report). Next: AITP-99 (web page), AITP-100 (Telegram).
+AITP-98 (results, verdict, report) and AITP-99 (web page) done. Next: AITP-100 (Telegram).
 Nothing in the AI layer has been called live (no key yet); Finnhub and Voyage are also untested live.
 
 **Owner decision pending:** news collection starts after the swing/ML tuning region ends, so news can never enter the
