@@ -67,7 +67,11 @@ unspent). News: inconclusive (`docs/NEWS_RESEARCH.md`).
 
 ## In progress
 
-Nothing. After the PR #26 merge (2026-11-30) the worker and scheduler were restarted on the merged code;
+**Release v0.2.0:** release PR #28 (`develop` → `main`) is open for the owner. The version bump and the
+changelog heading go into `develop` first, so they are part of it. After the owner merges PR #28: tag
+`v0.2.0` on `main`.
+
+After the PR #26 merge (2026-11-30) the worker and scheduler were restarted on the merged code;
 the paper and alert jobs each ran successfully once, and the local database is at migration `0015`.
 Phase 12b (AITP-98 … 100) added paper results with a one-time verdict, the `/paper` page and optional
 send-only Telegram alerts (`docs/ALERTS.md`).
@@ -90,7 +94,7 @@ No new phase is planned or approved. The next ticket would be AITP-101.
 3. Owner: add to `.env.example` (Claude cannot edit it): `API_URL`, `POSTGRES_PORT`, `REDIS_PORT`, `LOG_FILE`,
    `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `TWELVE_DATA_API_KEY`, `RISK_*`.
 4. Owner decision: narrow the over-broad `Bash(* .env.*)` deny rule.
-5. Owner decision: release `develop` to `main`.
+5. Owner: merge the version bump, then release PR #28.
 6. Owner decision: how to protect the web app when it is shared or hosted. It has no login, so `/paper`
    and `/signals` can show money amounts; add a login before putting it on a public server.
 
@@ -150,4 +154,5 @@ Feature order: 7 data → 7b live stream → 8a signals → 8b risk → 9 backte
 | 2026-11-30 | laptop | Phase 12a started; AITP-94: swing locked test judged once, no pass |
 | 2026-11-30 | laptop | AITP-95 … 97: paper account; review fixes; PR #25 merged |
 | 2026-11-30 | laptop | Phase 12b (AITP-98 … 100): paper results, web page, Telegram alerts; PR #26 merged; worker and scheduler restarted |
+| 2026-11-30 | laptop | Release v0.2.0 prepared: release PR #28 opened, version bumped to 0.2.0 |
 | 2026-11-23 | laptop | Branching → develop/main; first commit on develop; Phase 1 (AITP-1 … 5) implemented, PR opened |

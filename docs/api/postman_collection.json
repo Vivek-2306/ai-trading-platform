@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "AI Trading Platform API (API 0.1.0)",
+    "name": "AI Trading Platform API (API 0.2.0)",
     "description": "Generated from the OpenAPI schema. Do not edit by hand: run `pnpm api:postman`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
