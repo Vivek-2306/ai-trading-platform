@@ -5,7 +5,8 @@ crypto, Forex and derivatives. It analyses prices, indicators, news, fundamental
 events, then recommends **Buy, Sell, Hold or NO TRADE** with entry, stop-loss, target,
 position size, risk-to-reward and a confidence score.
 
-> **Status:** setup complete (v0.1). No trading features yet. Nothing here is financial advice.
+> **Status:** research and paper trading only: no real orders, and the trading rules have shown no edge.
+> Nothing here is financial advice.
 
 ## Principles
 
@@ -47,7 +48,7 @@ git clone https://github.com/Vivek-2306/ai-trading-platform.git && cd ai-trading
 cp .env.example .env     # optional: the defaults already work for local development
 pnpm bootstrap           # installs JS + Python packages and the git hooks
 pnpm infra:up            # Postgres + TimescaleDB + pgvector and Redis (Docker)
-pnpm db:migrate          # create the database schema
+pnpm db:migrate          # create the schema; the first time, also a super admin (note the password it prints)
 pnpm check               # lint + typecheck + tests (everything should pass)
 ```
 
@@ -62,6 +63,9 @@ pnpm stream                                                            # live 1m
 pnpm tunnel                                                            # public URL for a phone/tablet
 ```
 
+Sign in at http://localhost:3000 as `superadmin` with the temporary password from `pnpm db:migrate`.
+Accounts, roles and recovery: [docs/AUTH.md](docs/AUTH.md).
+
 | Command | What it does |
 | --- | --- |
 | `pnpm check` | lint + typecheck + unit tests, all packages |
@@ -75,6 +79,7 @@ pnpm tunnel                                                            # public 
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Sign-in and access](docs/AUTH.md)
 - [Tech stack](docs/TECH_STACK.md)
 - [Cost estimates](docs/COSTS.md)
 - [Risks and compliance](docs/RISKS_AND_COMPLIANCE.md)

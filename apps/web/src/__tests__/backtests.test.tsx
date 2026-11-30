@@ -5,6 +5,7 @@ import { EquityChart } from "@/components/equity-chart";
 import { type BacktestSummary, getBacktest, getBacktests } from "@/lib/api";
 import { day, money, num, pct } from "@/lib/format";
 
+vi.mock("@/lib/session", () => import("./session-mock"));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-request-id": "req-1" }) }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
 

@@ -17,6 +17,9 @@ from fastapi.responses import StreamingResponse
 from redis.asyncio import Redis
 from starlette.background import BackgroundTask
 
+from app.api.deps import SettingsDep
+from app.api.security import SignedIn, check, lookup
+from app.auth.permissions import Permission
 from app.core.logging import get_logger
 from app.core.redis import RedisDep
 from app.data.universe import default_universe
@@ -29,6 +32,30 @@ MAX_CLIENTS = 50
 KEEPALIVE_SECONDS = 15.0
 POLL_SECONDS = 1.0
 VENUE = "binance"
+# How often an open stream checks that its viewer is still allowed to watch.
+RECHECK_SECONDS = 60.0
+
+
+def until_signed_out(
+    is_disconnected: Callable[[], Awaitable[bool]],
+    still_allowed: Callable[[], Awaitable[bool]],
+    *,
+    every: float = RECHECK_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+) -> Callable[[], Awaitable[bool]]:
+    """ "Disconnected" once the client is gone or its session no longer allows the stream."""
+    next_check = clock() + every
+
+    async def gone() -> bool:
+        nonlocal next_check
+        if await is_disconnected():
+            return True
+        if clock() < next_check:
+            return False
+        next_check = clock() + every
+        return not await still_allowed()
+
+    return gone
 
 
 def _event(data: str | bytes) -> str:
@@ -96,6 +123,8 @@ async def candle_events(
 async def stream(
     request: Request,
     redis: RedisDep,
+    principal: SignedIn,
+    settings: SettingsDep,
     symbol: Annotated[str, Query(description="e.g. BTC/USDT")],
 ) -> StreamingResponse:
     """Server-Sent Events. Each `candle` event is the forming 1-minute candle as JSON with
@@ -116,9 +145,20 @@ async def stream(
             released = True
             state.stream_clients -= 1
 
+    async def still_allowed() -> bool:
+        try:
+            # Not counted as use: an open tab must not keep an idle session alive.
+            fresh = await lookup(request, settings, principal.token, touch=False)
+            check(fresh, Permission.MARKET_READ)
+        except HTTPException:
+            return False
+        return True
+
+    gone = until_signed_out(request.is_disconnected, still_allowed)
+
     async def body() -> AsyncIterator[str]:
         try:
-            async for chunk in candle_events(redis, symbol, request.is_disconnected):
+            async for chunk in candle_events(redis, symbol, gone):
                 yield chunk
         finally:
             release()

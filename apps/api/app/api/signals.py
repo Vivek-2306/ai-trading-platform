@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.security import SignedIn
+from app.auth.permissions import Permission
 from app.core.database import SessionDep
 from app.data.models import Instrument, Signal, SignalAction, SignalExplanation, Timeframe
 from app.risk.killswitch import kill_switch_state
@@ -110,6 +112,34 @@ class SignalsResponse(BaseModel):
     next_before_id: int | None
 
 
+HIDDEN_REASON = "A risk limit applied. The details are not visible to your role."
+
+
+def _without_amounts(item: SignalOut) -> SignalOut:
+    """The same signal for a role that may not see the portfolio. Position sizes and amounts
+    are also written into reason and veto texts, so every risk text is replaced, not only the
+    ones known to hold a number."""
+    reasons = []
+    for reason in item.reasons:
+        if reason.code == "risk_plan":
+            continue
+        if reason.code.startswith("risk_") and reason.code != "risk_kill_switch":
+            reason = ReasonOut(code="risk_limit", text=HIDDEN_REASON, direction="info")
+        reasons.append(reason)
+    vetoes = [
+        veto if veto.code == "kill_switch" else VetoOut(code="risk_limit", text=HIDDEN_REASON)
+        for veto in item.risk.vetoes
+    ]
+    risk = item.risk.model_copy(update={"size": None, "vetoes": vetoes})
+    return item.model_copy(update={"reasons": reasons, "risk": risk})
+
+
+def _visible_to(items: list[SignalOut], principal: SignedIn) -> list[SignalOut]:
+    if principal.can(Permission.PORTFOLIO_READ):
+        return items
+    return [_without_amounts(item) for item in items]
+
+
 def _out(
     signal: Signal,
     instrument: Instrument,
@@ -177,6 +207,7 @@ async def _explanations(session: AsyncSession, ids: list[int]) -> dict[int, Sign
 @router.get("", summary="List signals")
 async def list_signals(
     session: SessionDep,
+    principal: SignedIn,
     instrument_id: Annotated[int | None, Query(ge=1)] = None,
     timeframe: Timeframe | None = None,
     action: SignalAction | None = None,
@@ -207,12 +238,13 @@ async def list_signals(
         for signal, instrument in rows
     ]
     return SignalsResponse(
-        signals=items, next_before_id=items[-1].id if len(items) == limit else None
+        signals=_visible_to(items, principal),
+        next_before_id=items[-1].id if len(items) == limit else None,
     )
 
 
 @router.get("/latest", summary="Latest signal per instrument and timeframe")
-async def latest_signals(session: SessionDep) -> list[SignalOut]:
+async def latest_signals(session: SessionDep, principal: SignedIn) -> list[SignalOut]:
     """The newest signal for every instrument and timeframe that has one."""
     rank = (
         func.row_number()
@@ -233,7 +265,10 @@ async def latest_signals(session: SessionDep) -> list[SignalOut]:
     ).all()
     switch_on = (await kill_switch_state(session)).active
     notes = await _explanations(session, [signal.id for signal, _ in rows])
-    return [
-        _out(signal, instrument, kill_switch_on=switch_on, explanation=notes.get(signal.id))
-        for signal, instrument in rows
-    ]
+    return _visible_to(
+        [
+            _out(signal, instrument, kill_switch_on=switch_on, explanation=notes.get(signal.id))
+            for signal, instrument in rows
+        ],
+        principal,
+    )

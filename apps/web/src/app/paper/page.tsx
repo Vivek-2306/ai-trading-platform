@@ -1,11 +1,15 @@
+import { AccessNotice } from "@/components/access-notice";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CoverageCard, PerformanceCard, TradeList, VerdictCard } from "@/components/paper-cards";
 import { Card } from "@/components/ui/card";
 import { getPaper } from "@/lib/api";
+import { requireAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function Paper() {
+  const access = await requireAccess("portfolio:read");
+  if (!access.ok) return <AccessNotice reason={access.reason} />;
   const paper = await getPaper();
   const results = paper?.results;
   return (

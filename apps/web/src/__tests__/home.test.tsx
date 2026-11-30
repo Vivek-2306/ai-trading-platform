@@ -1,11 +1,14 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
+
+vi.mock("@/lib/session", () => import("./session-mock"));
+
 import { cn } from "@/lib/utils";
 
 describe("Home", () => {
-  it("shows NO TRADE as the default for every card", () => {
-    render(<Home />);
+  it("shows NO TRADE as the default for every card", async () => {
+    render(await Home());
     expect(screen.getAllByText("NO TRADE")).toHaveLength(3);
   });
 });

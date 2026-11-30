@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     # Cache, live prices and pub/sub (the Celery broker uses CELERY_BROKER_URL).
     redis_url: str = "redis://localhost:6379/0"
 
+    # Sign-in sessions: each ends this long after sign-in, or sooner if left unused.
+    auth_session_hours: int = Field(default=168, ge=1, le=720)
+    auth_idle_minutes: int = Field(default=720, ge=5, le=10080)
+
     # Background jobs. Separate Redis databases keep queues, results and cache apart.
     celery_broker_url: str = "redis://localhost:6379/1"
     celery_result_backend: str = "redis://localhost:6379/2"

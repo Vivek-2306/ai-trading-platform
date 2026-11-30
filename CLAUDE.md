@@ -80,7 +80,7 @@ Python backend included (`apps/api/package.json` wraps the uv commands).
 | Test | `pnpm test` | `uv run pytest` (unit; coverage printed; warnings fail) |
 | Integration tests | `pnpm test:integration` | `uv run pytest -m integration` (needs Docker; starts its own TimescaleDB + Redis) |
 | Dev DB + Redis | `pnpm infra:up` / `infra:down` / `infra:logs` / `infra:ps` | Postgres 17 + TimescaleDB + pgvector on 127.0.0.1:5432, Redis on :6379 |
-| Migrate DB | `pnpm db:migrate` | `uv run alembic upgrade head` · `downgrade -1` · `revision --autogenerate -m "..."` (import new models in `app/data/models/__init__.py`) |
+| Migrate DB | `pnpm db:migrate` (also creates the first super admin if none; `docs/AUTH.md`) | `uv run alembic upgrade head` · `downgrade -1` · `revision --autogenerate -m "..."` (import new models in `app/data/models/__init__.py`) |
 | Workers | `pnpm worker` / `pnpm beat` | `uv run celery -A app.worker.celery_app worker` / `beat` (needs `pnpm infra:up`) |
 | Web app | `pnpm --filter @aitp/web dev` | http://localhost:3000 (needs the API running; `/api/*` is proxied to it) |
 | Phone/tablet preview | `pnpm tunnel` | Builds the web app, opens an ngrok URL, prints it. Needs the API running and ngrok signed in. |
@@ -137,6 +137,7 @@ Update `docs/PROGRESS.md`: what was done, what's next, open questions, a session
 - `docs/TECH_STACK.md` — every package and why
 - `docs/COSTS.md` — monthly cost estimates by stage
 - `docs/AI_LAYER.md` — AI rules and the spend cap
+- `docs/AUTH.md` — sign-in, roles, sessions; every new endpoint needs a permission
 - `docs/RISKS_AND_COMPLIANCE.md` — risks, India compliance notes, owner decisions
 - `docs/PLAN.md` — phases and tickets (filled by /plan-project)
 - `docs/decisions/` — ADRs (`0000-template.md`)

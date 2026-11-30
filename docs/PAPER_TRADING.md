@@ -142,9 +142,8 @@ unchanged; these are the details they left open.
   (on time), later (late) or never (missing). BUYs that did not become trades are listed with why.
 
 See it with `python -m app.execution report`, `GET /paper/results` and `GET /paper/trades`. Amounts
-reveal your capital: **do not commit a generated report** to this public repository. The `/paper` web
-page has no login: **anyone with a `pnpm tunnel` link (or access to a deployed site) can see the paper
-trades and amounts.**
+reveal your capital: **do not commit a generated report** to this public repository. The `/paper` page and
+API need a signed-in admin or super admin (`AUTH.md`); viewers cannot see paper trades or amounts.
 
 ## How the account trades
 
