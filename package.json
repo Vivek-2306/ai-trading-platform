@@ -33,7 +33,7 @@
     "hooks:run": "cd apps/api && uv run pre-commit run --all-files --config ../../.pre-commit-config.yaml"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.10",
     "turbo": "^2.11.13"
   }
 }
