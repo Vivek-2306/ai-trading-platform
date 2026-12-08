@@ -9,7 +9,7 @@ name: aitp
 services:
   db:
     # Postgres 17 + TimescaleDB + pgvector. Same pinned image as the integration tests and CI.
-    image: timescale/timescaledb:2.32.1-pg17
+    image: timescale/timescaledb:2.32.2-pg17
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-trading}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trading_dev} # dev-only default; never reuse
