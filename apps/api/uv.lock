@@ -3640,7 +3640,7 @@ wheels = [
 
 [[package]]
 name = "vectorbt"
-version = "1.2.1"
+version = "1.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anywidget" },
@@ -3662,9 +3662,9 @@ dependencies = [
     { name = "scipy" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/82/de/4bc151d32026ac2b2173f6849dd00d6efe8aa5a9656c9cfa6a3ea8a12675/vectorbt-1.2.1.tar.gz", hash = "sha256:a02625f960202f1771f6172e0b92b244d93679fbd68f181c2a1bee5906e2e920", size = 595269, upload-time = "2026-11-11T18:11:34.336Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/f8/5cc3efabfe98ced8110a79ea6c10bf9c983b26b8a28423d49ce0d64eed18/vectorbt-1.2.2.tar.gz", hash = "sha256:8f266750b99b95e48035ec43cedefc8c066a44d4e5f32f757a7b963e0563f0a8", size = 604091, upload-time = "2026-11-28T13:02:20.114Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d8/58/efef289cab672a984d7d0b84cefbf354c492b332ca11a67d8580cd59729d/vectorbt-1.2.1-py3-none-any.whl", hash = "sha256:352ee4d9f0777508c681110f7df3a748f4229d9a18dae31ed0621ace57b12fe6", size = 466689, upload-time = "2026-11-11T18:11:32.74Z" },
+    { url = "https://files.pythonhosted.org/packages/24/af/6e827acda7fd9b6c1efdf99bb33807030eb62d46ea98c48d36b83f80bf0a/vectorbt-1.2.2-py3-none-any.whl", hash = "sha256:baa55ade15769e3cac783f9a53924394c34efd2023b6ee9201efd4b0c8f3f794", size = 468331, upload-time = "2026-11-28T13:02:18.71Z" },
 ]
 
 [[package]]
