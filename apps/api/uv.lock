@@ -3197,21 +3197,22 @@ wheels = [
 
 [[package]]
 name = "ta-lib"
-version = "0.8.3.post1"
+version = "0.8.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/6b/7a/4338860b0bc9f8eff7eb280d34d9f678ba40c3fe841f04e8288a1953166b/ta_lib-0.8.4.tar.gz", hash = "sha256:9278b35d1844307e9e89924565a871c618f6269eb2aa8ebf69b29bf33dc5376f", size = 1840089, upload-time = "2026-12-05T04:22:51.139Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/35/a6/963d25b9b9a496882843fcac207f71b4cff262add6f354f29d7c0cdb17a0/ta_lib-0.8.3.post1-cp313-cp313-macosx_13_0_x86_64.whl", hash = "sha256:ae8e8ad74f377e742cc571a448ab218ab6089aaa7e426b912b5d738690677490", size = 4165763, upload-time = "2026-11-21T18:32:34.789Z" },
-    { url = "https://files.pythonhosted.org/packages/ac/a1/73042ee092befb86de6bc20e135a1a7c6701abe296d76d2aeb9055fe307f/ta_lib-0.8.3.post1-cp313-cp313-macosx_14_0_arm64.whl", hash = "sha256:a8c9d23c3bb798354737cd7752c75e20d7fc7ac5209d953b286268ee6c88fbab", size = 3992643, upload-time = "2026-11-21T18:32:36.512Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/9b/2d7bd9bcb720a73967cc4eb353b07808aada66b69b9da1cbf2e251ee0825/ta_lib-0.8.3.post1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5e44a9ab9ee24e269278c36dcb3977b993e67b64e39ea191e07149562cfb1431", size = 4322212, upload-time = "2026-11-21T18:32:38.179Z" },
-    { url = "https://files.pythonhosted.org/packages/c5/67/4355e0802433b070f8861ebdd475d98a36fc2f83496101316ccc6b755793/ta_lib-0.8.3.post1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0c6a553db9c298436e73d1039a0f9d599577d803933317cee86c2c7e4bc2496d", size = 4985934, upload-time = "2026-11-21T18:32:39.959Z" },
-    { url = "https://files.pythonhosted.org/packages/4a/38/d56a2066e7ada42e7fc2d0f0a31ec9f53d11549b0a019937edf4b9071cea/ta_lib-0.8.3.post1-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:f44e83ab88b8319a6cf99c2f606c0de197d1f5ea342eb5f51e9e5adcc85ab229", size = 4375459, upload-time = "2026-11-21T18:32:41.852Z" },
-    { url = "https://files.pythonhosted.org/packages/22/fb/7e9b7d10d14e98a9a3d0dc390af4166f6918c81a3fb7748b3e46141b358a/ta_lib-0.8.3.post1-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:2c04672be010ff5778b55b05b1bfb56453b5d567b1fd6a71ffea666a0a4ed515", size = 4700666, upload-time = "2026-11-21T18:32:44.13Z" },
-    { url = "https://files.pythonhosted.org/packages/62/f1/0c8f47f9da99b4dcb4d0a346ccc9a4c560090d9d30ebdd5bce131620e066/ta_lib-0.8.3.post1-cp313-cp313-win32.whl", hash = "sha256:573163f4d76919f55e3522b3c0f3959f44e7a05e094c228ef35774948a0b0e35", size = 3171222, upload-time = "2026-11-21T18:32:48.62Z" },
-    { url = "https://files.pythonhosted.org/packages/79/a4/2a2f1e73302caf8a9fc264ea97b0506361c5985210308e61c65219087468/ta_lib-0.8.3.post1-cp313-cp313-win_amd64.whl", hash = "sha256:5d39c0d6cee150c58969d916c131f410620c9d739abe05a8a80bd1cfb896b284", size = 3731168, upload-time = "2026-11-21T18:32:45.629Z" },
-    { url = "https://files.pythonhosted.org/packages/40/65/a8cf5ab3d60be42633ecd6a67f257b655a1c87df8b3b20df2a9e661e2196/ta_lib-0.8.3.post1-cp313-cp313-win_arm64.whl", hash = "sha256:da2cebb2f6f682241292cfb8b2aff368d2ca2ad702a180b2b6a30407b3003bc6", size = 3215936, upload-time = "2026-11-21T18:32:47.15Z" },
+    { url = "https://files.pythonhosted.org/packages/55/c7/a4404415c863a8428b228cf76f0f8906edbc8085d23d26bee95b0fbc529a/ta_lib-0.8.4-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:e371527c9b6a01b9e3ee3c9c657482c1c2cdb15d117f2bf3b75602b9a0b1bf4a", size = 4774356, upload-time = "2026-12-05T04:21:14.422Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/eb/51379e48eac831ce49f15d4c0c10aae40fda4ba6e2b1b2d69540ef771d8f/ta_lib-0.8.4-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:89df3a5718bcc3509277cfa6b3b4d635c921c5fe67ae44aec81cdd0572404796", size = 4541963, upload-time = "2026-12-05T04:21:16.449Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/94/67b613c14f09fffe3ac8196439378b5970bb8e9c2877abb72de4437ed3d7/ta_lib-0.8.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f50c5900c0083146cefbf45fca374841fc3842da3e6514ce333ceebed4a5adef", size = 4738097, upload-time = "2026-12-05T04:21:18.202Z" },
+    { url = "https://files.pythonhosted.org/packages/cd/29/65ac150f5526f5b540c0f2521374d81b3e821d36ad51341dfa9b98682188/ta_lib-0.8.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:cfe9114bc294770004253d80753e2a9753e9fb26ec696ad7b71ccb58764f530e", size = 5543413, upload-time = "2026-12-05T04:21:20.615Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/05/9885cfe0fe3d368de1aa10539c12ba3dc9afcbb7a5ad73233f248d61ac08/ta_lib-0.8.4-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:95a9bbc2b52a2118a093fb8041dc67bbef24272840321f3d400e412d60b1f0fb", size = 4815061, upload-time = "2026-12-05T04:21:22.409Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/f7/ac34e873cea320d7e4b8cdebcebcb52aea96d42402dd4ebf00046e13f505/ta_lib-0.8.4-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:28e7583a46924aad1db01294af6007e5fa4377f46da5a782c027df257a17950b", size = 5144527, upload-time = "2026-12-05T04:21:24.35Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/94/ff3e8c206797e4950db44c9352a57b46a259ace404de287efb58c067b269/ta_lib-0.8.4-cp313-cp313-win32.whl", hash = "sha256:495cd133c2385c30faca0393c4ab501417db792aed3684001f9023862e4268d4", size = 3701390, upload-time = "2026-12-05T04:21:31.975Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/50/4369f0b68ec8fd47826cf9682a3eebc11b9a696fca11eb007082c6ce092d/ta_lib-0.8.4-cp313-cp313-win_amd64.whl", hash = "sha256:8f55e26d89b7853616f6245988a8763b99f9b7ac9aa33b377229e5d70dbbcf83", size = 4366758, upload-time = "2026-12-05T04:21:28.467Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/a4/92594e4650acd1db15177c4cc9e96202089d328e125c78a1ffa7d836c1a5/ta_lib-0.8.4-cp313-cp313-win_arm64.whl", hash = "sha256:e1e0cd501c34ec363fcf7579c85624a78206d58713ee8983ec2e92f13f584b7d", size = 3687490, upload-time = "2026-12-05T04:21:30.401Z" },
 ]
 
 [[package]]
